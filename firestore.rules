@@ -1,0 +1,32 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // صاحب الفرع فقط: الحساب ده هو الوحيد اللي يقدر يقرا الطلبات ويغيّر حالتها.
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email == 'memo70931@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // الطلبات: الموقع العام بيضيف طلب جديد بس، ومحدش يقرا غير صاحب الفرع.
+    match /orders/{orderId} {
+      allow create: if request.resource.data.keys().hasAll(['number', 'name', 'mobile', 'items', 'total'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() < 80
+        && request.resource.data.total is number;
+      allow read, update: if isOwner();
+      allow delete: if false;
+    }
+
+    // تعديلات المنتجات من لوحة التحكم: صاحب الفرع فقط.
+    match /products/{productId} {
+      allow read, write: if isOwner();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

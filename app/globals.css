@@ -36,3 +36,10 @@ body { background: var(--color-bg); color: var(--color-ink); line-height: 1.7; }
   .strip-track { animation: none; }
   html { scroll-behavior: auto; }
 }
+
+
+/* لوحة التحكم: من غير هيدر/فوتر الموقع */
+body:has([data-admin]) > header,
+body:has([data-admin]) > footer {
+  display: none;
+}

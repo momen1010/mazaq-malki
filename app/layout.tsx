@@ -4,6 +4,7 @@ import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
+import PwaRegister from "@/components/PwaRegister";
 import { CartProvider } from "@/lib/cart";
 
 const ruqaa = Aref_Ruqaa({ subsets: ["arabic"], weight: ["400", "700"], variable: "--font-ruqaa", display: "swap" });
@@ -36,15 +37,25 @@ const jsonLd = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
   return (
     <html lang="ar" dir="rtl" className={`${ruqaa.variable} ${plex.variable}`}>
+      <head>
+        <link rel="manifest" href={`${BASE}/manifest.webmanifest`} />
+        <link rel="apple-touch-icon" href={`${BASE}/icons/apple-touch-icon.png`} />
+        <meta name="theme-color" content="#894E40" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="المذاق الملكي" />
+      </head>
       <body className="font-sans antialiased">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <CartProvider>
           <Header />
           <main>{children}</main>
           <Footer />
-          <CartDrawer />
+          <PwaRegister />
+      <CartDrawer />
         </CartProvider>
       </body>
     </html>
