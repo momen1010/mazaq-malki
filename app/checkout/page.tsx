@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { byId, DELIVERY_CITY, EXTRAS, money, PAYMENT_PHONE, SIZES, WHATSAPP_NUMBER } from "@/lib/data";
 import { useCart, type Order } from "@/lib/cart";
+import { recordOrder } from "@/lib/orders";
 
 const inputCls = "min-h-[52px] w-full min-w-0 rounded-xl border border-line bg-surface px-4 text-base";
 const fieldsetCls = "min-w-0 rounded-[18px] border border-line bg-surface p-4 sm:p-5";
@@ -70,6 +71,20 @@ export default function CheckoutPage() {
       ...(rewardUsed ? { freeDelivery: "stamps" as const } : {}),
     };
     saveOrder(order, { rewardUsed });
+    void recordOrder({
+      number,
+      name: name.trim(),
+      mobile: mobile.trim(),
+      fulfill,
+      address: fulfill === "delivery" ? address.trim() : "",
+      time: timeLabel,
+      pay,
+      items: lines.map((l) => ({ id: l.id, label: l.label, qty: l.qty, unit: l.unit })),
+      subtotal,
+      deliveryFee,
+      rewardUsed,
+      total,
+    });
     setDone({ order, rewardUsed, stampsAfter: rewardUsed ? 0 : Math.min(5, stamps + 1), text, whatsapp: `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}` });
     clear();
   }
