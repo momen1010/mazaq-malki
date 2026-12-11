@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+.env*.local
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+# Generated from .jpg.b64 by scripts/extract-images.mjs
+public/images/*.jpg

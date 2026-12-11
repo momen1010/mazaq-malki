@@ -1,0 +1,85 @@
+"use client";
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect } from "react";
+import { byId, DELIVERY_CITY, EXTRAS, money, SIZES } from "@/lib/data";
+import { useCart } from "@/lib/cart";
+
+export default function CartDrawer() {
+  const { items, subtotal, open, setOpen, setQty, remove, fee, toast } = useCart();
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    if (open) { document.addEventListener("keydown", onKey); document.body.style.overflow = "hidden"; }
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+  }, [open, setOpen]);
+
+  return (
+    <>
+      <div aria-live="polite" className={`fixed bottom-6 start-1/2 z-[80] -translate-x-1/2 rounded-full bg-deep px-5 py-2.5 font-semibold text-[#FFF3D6] shadow-xl transition rtl:translate-x-1/2 ${toast ? "opacity-100" : "pointer-events-none opacity-0"}`}>
+        {toast || " "}
+      </div>
+      {open && (
+        <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label="سلة التسوق">
+          <button type="button" aria-label="إغلاق السلة" onClick={() => setOpen(false)} className="absolute inset-0 h-full w-full bg-black/45" />
+          <aside className="absolute inset-y-0 start-0 flex w-[min(400px,92vw)] flex-col bg-surface shadow-2xl">
+            <div className="flex items-center justify-between border-b border-line p-4">
+              <h2 className="font-display text-2xl">سلة التسوق</h2>
+              <button type="button" onClick={() => setOpen(false)} aria-label="إغلاق" className="grid h-11 w-11 place-items-center rounded-full border border-line text-xl">✕</button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4">
+              {items.length === 0 ? (
+                <div className="py-10 text-center">
+                  <p className="font-display text-xl">السلة فاضية</p>
+                  <p className="mt-2 text-muted">الفرن سخن والأصناف مستنياك في المنيو.</p>
+                  <Link href="/menu" onClick={() => setOpen(false)} className="mt-5 inline-flex min-h-11 items-center rounded-full bg-deep px-6 font-bold text-[#FFF3D6]">تصفح المنيو</Link>
+                </div>
+              ) : (
+                <ul className="space-y-4">
+                  {items.map((item) => {
+                    const p = byId(item.id); if (!p) return null;
+                    const sizeName = SIZES.find((s) => s.id === item.size)?.name;
+                    const extrasNames = item.extras.map((e) => EXTRAS.find((x) => x.id === e)?.name).filter(Boolean).join("، ");
+                    return (
+                      <li key={item.key} className="flex gap-3 rounded-2xl border border-line p-3">
+                        <Image src={p.img} alt="" width={160} height={120} className="h-[72px] w-24 flex-none rounded-xl object-cover" />
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold leading-snug">{p.name}</p>
+                          <p className="text-xs text-muted">{p.perPiece ? `${money(p.price)} للقطعة — أقل طلب ${(p.minQty ?? 1).toLocaleString("ar-EG")} قطع` : sizeName}{extrasNames ? ` • ${extrasNames}` : ""}</p>
+                          <div className="mt-2 flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1" aria-label={`كمية ${p.name}`}>
+                              <button type="button" onClick={() => setQty(item.key, item.qty + 1)} aria-label="زيادة الكمية" className="grid h-9 w-9 place-items-center rounded-full border border-line font-bold">+</button>
+                              <span className="min-w-7 text-center font-bold">{item.qty.toLocaleString("ar-EG")}</span>
+                              <button type="button" onClick={() => setQty(item.key, item.qty - 1)} disabled={item.qty <= (p.minQty ?? 1)} aria-label="تقليل الكمية" className="grid h-9 w-9 place-items-center rounded-full border border-line font-bold disabled:opacity-35">−</button>
+                            </div>
+                            <p className="font-bold text-deep dark:text-sand">{money(item.unit * item.qty)}</p>
+                          </div>
+                          <button type="button" onClick={() => remove(item.key)} className="mt-1 min-h-9 text-sm font-semibold text-[#A83226] underline-offset-4 hover:underline">حذف من السلة</button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+            {items.length > 0 && (
+              <div className="space-y-3 border-t border-line p-4">
+                <p className="rounded-xl bg-cream px-3 py-2 text-sm font-semibold text-[#6B3A2A]">التوصيل داخل {DELIVERY_CITY} برسوم ثابتة {money(fee)}، وبدون حد أدنى للطلب — أي طلب يوصل.</p>
+                <dl className="space-y-1 text-sm">
+                  <div className="flex justify-between"><dt>المجموع الفرعي</dt><dd>{money(subtotal)}</dd></div>
+                  <div className="flex justify-between"><dt>رسوم التوصيل داخل مغاغة</dt><dd>{money(fee)}</dd></div>
+                  <div className="flex justify-between text-base font-bold"><dt>الإجمالي</dt><dd>{money(subtotal + fee)}</dd></div>
+                </dl>
+                <Link href="/checkout" onClick={() => setOpen(false)}
+                  className="flex min-h-12 items-center justify-center rounded-full bg-deep font-bold text-[#FFF3D6]">
+                  إتمام الطلب
+                </Link>
+                <button type="button" onClick={() => setOpen(false)} className="min-h-11 w-full font-semibold text-terra">كمّل تسوق</button>
+              </div>
+            )}
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}

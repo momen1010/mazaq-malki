@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+@theme {
+  --color-sand: #EFD7A7;
+  --color-terra: #C37960;
+  --color-deep: #894E40;
+  --color-cream: #EEE0B9;
+  --color-brown: #9C634F;
+  --color-bg: #FBF3DE;
+  --color-surface: #FFF9EA;
+  --color-ink: #3E241B;
+  --color-muted: #7A5747;
+  --color-line: #E4CFA3;
+  --font-sans: var(--font-plex), system-ui, sans-serif;
+  --font-display: var(--font-ruqaa), serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #241612;
+    --color-surface: #33201A;
+    --color-ink: #F3E3C2;
+    --color-muted: #C9A68A;
+    --color-line: #55382C;
+  }
+}
+
+html { scroll-behavior: smooth; }
+html, body { overflow-x: clip; }
+body { background: var(--color-bg); color: var(--color-ink); line-height: 1.7; }
+:focus-visible { outline: 3px solid var(--color-terra); outline-offset: 2px; border-radius: 8px; }
+
+@keyframes strip-slide { to { transform: translateX(50%); } }
+.strip-track { animation: strip-slide 30s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .strip-track { animation: none; }
+  html { scroll-behavior: auto; }
+}

@@ -1,0 +1,41 @@
+"use client";
+import Image from "next/image";
+import Link from "next/link";
+import { money, type Product } from "@/lib/data";
+import { useCart } from "@/lib/cart";
+
+export default function ProductCard({ product }: { product: Product }) {
+  const { add } = useCart();
+  return (
+    <article className="flex flex-col overflow-hidden rounded-[18px] border border-line bg-surface">
+      <Link href={`/product/${product.id}`} className="relative block" aria-label={`عرض ${product.name}`}>
+        <Image src={product.img} alt={product.name} width={800} height={600}
+          sizes="(max-width: 560px) 50vw, (max-width: 1024px) 33vw, 280px"
+          className="aspect-[4/3] w-full object-cover" />
+        {product.tag && <span className="absolute start-2.5 top-2.5 rounded-full bg-deep px-3 py-0.5 text-xs font-bold text-[#FFF3D6]">{product.tag}</span>}
+      </Link>
+      <div className="flex flex-1 flex-col gap-1 p-3 sm:p-4">
+        <h3 className="font-display text-lg leading-snug sm:text-xl">
+          <Link href={`/product/${product.id}`}>{product.name}</Link>
+        </h3>
+        <p className="flex-1 text-sm text-muted">{product.desc}</p>
+        <p className="text-sm text-muted">{product.weight}</p>
+        {product.perPiece && product.minQty ? (
+          <p className="w-fit rounded-full bg-cream px-2.5 py-0.5 text-xs font-bold text-[#6B3A2A]">
+            {money(product.price)} للقطعة — أقل طلب {product.minQty.toLocaleString("ar-EG")} قطع ({money(product.price * product.minQty)})
+          </p>
+        ) : null}
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <p className="text-base font-bold text-deep dark:text-sand sm:text-lg">
+            {money(product.price)}{product.perPiece ? <span className="text-sm font-semibold"> للقطعة</span> : null}
+          </p>
+          <button type="button" onClick={() => add(product.id, "std", [], product.minQty ?? 1)}
+            className="min-h-11 rounded-full bg-terra px-4 font-bold text-[#FFF7E8] transition hover:bg-brown active:scale-95"
+            aria-label={`إضافة ${product.name} إلى السلة`}>
+            إضافة +
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
