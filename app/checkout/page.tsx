@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { byId, DELIVERY_CITY, EXTRAS, money, PAYMENT_PHONE, SIZES, WHATSAPP_NUMBER } from "@/lib/data";
 import { useCart, type Order } from "@/lib/cart";
+import { saveOrderToFirestore } from "@/lib/firebase";
 
 const inputCls = "min-h-12 w-full rounded-xl border border-line bg-surface px-4";
 const labelCls = "mb-1.5 block font-semibold";
@@ -62,6 +63,20 @@ export default function CheckoutPage() {
       items: items.map((i) => ({ ...i })),
     };
     saveOrder(order, rewardUsed);
+    void saveOrderToFirestore({
+      number,
+      name: name.trim(),
+      mobile: mobile.trim(),
+      fulfill,
+      address: fulfill === "delivery" ? address.trim() : "",
+      time: timeLabel,
+      pay,
+      items: lines.map((l) => ({ id: l.id, label: l.label, qty: l.qty, unit: l.unit })),
+      subtotal,
+      deliveryFee,
+      rewardUsed,
+      total,
+    });
     setDone({ order, rewardUsed, stampsAfter: rewardUsed ? 0 : Math.min(5, stamps + 1), text, whatsapp: `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}` });
     clear();
   }
