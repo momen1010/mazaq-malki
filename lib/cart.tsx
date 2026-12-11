@@ -7,13 +7,15 @@ export interface Order {
   number: string; status: number; createdAt: number; total: number;
   summary: string; name: string; fulfill: string; demo?: boolean;
   items?: CartItem[];
+  /** التوصيل المجاني بمكافأة الأختام (إن وُجد) */
+  freeDelivery?: "stamps";
 }
 
 export const STAMPS_GOAL = 5;
 
 interface CartCtx {
   items: CartItem[]; count: number; subtotal: number;
-  /** رسوم التوصيل الفعلية بعد مكافأة الأختام */
+  /** رسوم التوصيل الفعلية: صفر فقط عند وجود مكافأة أختام جاهزة، وإلا رسم مغاغة الثابت. */
   fee: number;
   open: boolean; setOpen: (o: boolean) => void;
   toast: string;
@@ -22,7 +24,7 @@ interface CartCtx {
   setQty: (key: string, qty: number) => void;
   remove: (key: string) => void;
   clear: () => void;
-  saveOrder: (o: Order, rewardUsed?: boolean) => void;
+  saveOrder: (o: Order, opts?: { rewardUsed?: boolean }) => void;
   getOrder: (n: string) => Order | undefined;
   updateOrder: (n: string, status: number) => void;
   favorites: string[];
@@ -56,7 +58,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [favorites, setFavorites] = useState<string[]>([]);
   const [stamps, setStamps] = useState(0);
   const [lastOrder, setLastOrder] = useState<Order | null>(null);
-  const hydrated = useRef(false);
+  const hydratedRef = useRef(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -64,18 +66,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const prod = byId(i.id)!;
       return { ...i, qty: Math.max(prod.minQty ?? 1, i.qty), unit: prod.perPiece ? prod.price + i.extras.reduce((sum, e) => sum + (EXTRAS.find((x) => x.id === e)?.price ?? 0), 0) : i.unit };
     }));
-    setOrders(load("am-orders", {}));
+    const savedOrders = load<Record<string, Order>>("am-orders", {});
+    setOrders(savedOrders);
     setFavorites(load<string[]>("am-favorites", []).filter((id) => byId(id)));
     setStamps(Math.min(STAMPS_GOAL, Math.max(0, load<number>("am-stamps", 0) || 0)));
     const last = load<Order | null>("am-last-order", null);
     setLastOrder(last && last.items?.length ? last : null);
-    hydrated.current = true;
+    hydratedRef.current = true;
   }, []);
-  useEffect(() => { if (hydrated.current) localStorage.setItem("am-cart", JSON.stringify(items)); }, [items]);
-  useEffect(() => { if (hydrated.current) localStorage.setItem("am-orders", JSON.stringify(orders)); }, [orders]);
-  useEffect(() => { if (hydrated.current) localStorage.setItem("am-favorites", JSON.stringify(favorites)); }, [favorites]);
-  useEffect(() => { if (hydrated.current) localStorage.setItem("am-stamps", JSON.stringify(stamps)); }, [stamps]);
-  useEffect(() => { if (hydrated.current) localStorage.setItem("am-last-order", JSON.stringify(lastOrder)); }, [lastOrder]);
+  useEffect(() => { if (hydratedRef.current) localStorage.setItem("am-cart", JSON.stringify(items)); }, [items]);
+  useEffect(() => { if (hydratedRef.current) localStorage.setItem("am-orders", JSON.stringify(orders)); }, [orders]);
+  useEffect(() => { if (hydratedRef.current) localStorage.setItem("am-favorites", JSON.stringify(favorites)); }, [favorites]);
+  useEffect(() => { if (hydratedRef.current) localStorage.setItem("am-stamps", JSON.stringify(stamps)); }, [stamps]);
+  useEffect(() => { if (hydratedRef.current) localStorage.setItem("am-last-order", JSON.stringify(lastOrder)); }, [lastOrder]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -120,10 +123,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     })),
     remove: (key) => setItems((prev) => prev.filter((i) => i.key !== key)),
     clear: () => setItems([]),
-    saveOrder: (o, rewardUsed = false) => {
+    saveOrder: (o, opts = {}) => {
       setOrders((prev) => ({ ...prev, [o.number]: o }));
+      // طلب الديمو للتجربة بس: مش طلب مكتمل، ومبيأثرش على الأختام ولا إعادة الطلب.
+      if (o.demo) return;
       setLastOrder(o);
-      setStamps((prev) => (rewardUsed ? 0 : Math.min(STAMPS_GOAL, prev + 1)));
+      // مكافأة الأختام بتتستهلك بس لو هي مصدر التوصيل المجاني فعلًا.
+      setStamps((prev) => (opts.rewardUsed ? 0 : Math.min(STAMPS_GOAL, prev + 1)));
     },
     getOrder: (n) => orders[n.trim().toUpperCase()],
     updateOrder: (n, status) => setOrders((prev) => prev[n] ? { ...prev, [n]: { ...prev[n], status } } : prev),

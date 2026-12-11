@@ -42,6 +42,12 @@ export default function ProductCard({ product }: { product: Product }) {
             إضافة +
           </button>
         </div>
+        {product.id === "fino" && (
+          <p className="mt-1 text-xs leading-5 text-muted">
+            شراء مرة واحدة عادي، من غير اشتراك.{" "}
+            <Link href="/fino-daily" className="font-bold text-terra underline-offset-4 hover:underline">أو اشتراك يومي اختياري</Link>
+          </p>
+        )}
       </div>
     </article>
   );

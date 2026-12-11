@@ -4,6 +4,7 @@ import BakeSchedule from "@/components/BakeSchedule";
 import ProductCard from "@/components/ProductCard";
 import ServicesSection from "@/components/ServicesSection";
 import HomeExtras from "@/components/HomeExtras";
+import { LogoFull } from "@/components/Logo";
 import { CATS, PRODUCTS, REVIEWS } from "@/lib/data";
 import { asset } from "@/lib/asset";
 
@@ -15,6 +16,7 @@ export default function HomePage() {
     <>
       <section className="mx-auto grid w-[min(1180px,100%-32px)] items-center gap-8 py-10 md:grid-cols-2 md:py-14">
         <div>
+          <LogoFull className="mb-5 w-48 max-w-full sm:w-64" />
           <p className="inline-flex items-center gap-2 rounded-full border border-line bg-cream px-4 py-1.5 font-semibold text-[#6B3A2A]">
             <span className="h-2.5 w-2.5 rounded-full bg-[#4C6B2F]" aria-hidden="true" /> الفرن شغال دلوقتي
           </p>
@@ -43,6 +45,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
 
       <div className="overflow-hidden bg-deep py-3 text-[#F7E7C3]" aria-hidden="true">
         <div className="strip-track flex w-max gap-11 whitespace-nowrap font-semibold">

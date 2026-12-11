@@ -4,8 +4,8 @@ import { asset } from "@/lib/asset";
 
 const SERVICES = [
   {
-    href: "/fino-daily", icon: "🥖", title: "طلب الفينو اليومي",
-    desc: "فينو سخن يوصلك كل يوم في معادك، من ٥ قطع وبـ٢ جنيه للقطعة.",
+    href: "/fino-daily", icon: "🥖", title: "اشتراك الفينو اليومي (اختياري)",
+    desc: "لو حابب، فينو سخن يوصلك كل يوم في معادك. والشراء مرة واحدة متاح عادي من المنيو، من غير اشتراك.",
     img: "/images/fino.jpg", alt: "فينو بالسمسم طازج",
   },
   {
@@ -30,7 +30,7 @@ export default function ServicesSection() {
     <section id="services" className="mx-auto w-[min(1180px,100%-32px)] scroll-mt-28 pb-14" aria-labelledby="services-title">
       <div className="mb-6">
         <h2 id="services-title" className="font-display text-4xl text-deep dark:text-sand">خدمات ملكية 👑</h2>
-        <p className="mt-1 text-muted">أكتر من منيو: اشتراك فينو يومي، تورتة على ذوقك، علب هدايا، وحجز مناسبات.</p>
+        <p className="mt-1 text-muted">أكتر من منيو: اشتراك فينو يومي اختياري، تورتة على ذوقك، علب هدايا، وحجز مناسبات.</p>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
         {SERVICES.map((s) => (

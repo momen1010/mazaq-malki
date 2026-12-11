@@ -37,9 +37,7 @@ body { background: var(--color-bg); color: var(--color-ink); line-height: 1.7; }
   html { scroll-behavior: auto; }
 }
 
-
-/* لوحة التحكم: من غير هيدر/فوتر الموقع */
-body:has([data-admin]) > header,
-body:has([data-admin]) > footer {
-  display: none;
-}
+/* Mobile checkout safeguards */
+fieldset { min-inline-size: 0; }
+input, select, textarea { font-size: 16px; }
+img, svg, video { max-width: 100%; }

@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { DELIVERY_FEE, money } from "@/lib/data";
 import { arNum, errCls, inputCls, labelCls, validMobile, whatsappLink } from "@/lib/forms";
@@ -66,10 +67,14 @@ export default function FinoDailyClient() {
     <section className="mx-auto w-[min(1180px,100%-32px)] py-10">
       <div className="grid items-center gap-6 md:grid-cols-2">
         <div>
-          <h1 className="font-display text-4xl leading-tight text-deep dark:text-sand sm:text-5xl">🥖 طلب الفينو اليومي</h1>
+          <h1 className="font-display text-4xl leading-tight text-deep dark:text-sand sm:text-5xl">🥖 اشتراك الفينو اليومي <span className="text-2xl text-terra sm:text-3xl">(اختياري)</span></h1>
           <p className="mt-3 text-lg leading-8 text-muted">
             فينو سخن بالسمسم يوصلك في مغاغة في معادك، من غير ما تطلب كل يوم.
             القطعة بـ٢ جنيه وأقل طلب ٥ قطع، وكل قطعة زيادة بسعرها.
+          </p>
+          <p className="mt-3 w-fit rounded-2xl bg-cream px-4 py-2.5 font-bold text-[#6B3A2A]">
+            الاشتراك اختياري تمامًا — الشراء مرة واحدة متاح عادي من غير أي اشتراك.{" "}
+            <Link href="/product/fino" className="underline underline-offset-4">اطلب فينو مرة واحدة ←</Link>
           </p>
           <ul className="mt-4 space-y-1.5 font-semibold text-[#6B3A2A] dark:text-sand">
             <li>✦ اختار القطع والأيام والوقت مرة واحدة</li>
