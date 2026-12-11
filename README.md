@@ -2,6 +2,9 @@
 
 موقع مخبوزات مصرية عربي RTL، mobile-first، مبني بـ Next.js (App Router) وTailwind CSS.
 
+الموقع الحي على Vercel: https://al-mazaq-al-malaki.vercel.app
+وGitHub Pages (https://momen1010.github.io/mazaq-malki/) يُنشر تلقائيًا عند كل push على `main` عبر `.github/workflows/deploy-pages.yml` (تصدير ثابت بـ `GITHUB_PAGES=true`)، بعد تفعيل Pages بمصدر **GitHub Actions** من إعدادات الريبو (Settings > Pages).
+
 ## التشغيل محليًا
 
 ```bash

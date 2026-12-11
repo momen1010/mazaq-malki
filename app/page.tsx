@@ -3,6 +3,7 @@ import Link from "next/link";
 import BakeSchedule from "@/components/BakeSchedule";
 import ProductCard from "@/components/ProductCard";
 import { CATS, PRODUCTS, REVIEWS } from "@/lib/data";
+import { asset } from "@/lib/asset";
 
 const STRIP = ["طازج من الفرن النهاردة", "فينو بـ٢ جنيه للقطعة", "فطير مشلتت بالسمن البلدي", "جاتوه وتورتة للمناسبات", "بقسماط ومنين بالعجوة", "عسل نحل ومكسرات", "٤ دفعات خبز كل يوم", "توصيل داخل مغاغة","بدون حد أدنى للطلب"];
 
@@ -32,7 +33,7 @@ export default function HomePage() {
           </dl>
         </div>
         <div className="relative">
-          <Image src="/images/hero.jpg" alt="خبز مصري طازج يخرج من الفرن" width={1200} height={1200} priority
+          <Image src={asset("/images/hero.jpg")} alt="خبز مصري طازج يخرج من الفرن" width={1200} height={1200} priority
             sizes="(max-width: 768px) 100vw, 560px" className="aspect-[4/3] w-full rounded-[28px] object-cover shadow-[0_14px_34px_rgba(137,78,64,.16)] md:aspect-square" />
           <div className="absolute bottom-4 start-4 flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-2.5 shadow-lg">
             <span className="h-3 w-3 flex-none rounded-full bg-[#4C6B2F]" aria-hidden="true" />
@@ -68,7 +69,7 @@ export default function HomePage() {
         <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
           {CATS.map((c) => (
             <Link key={c.id} href={`/menu?cat=${c.id}`} className="group overflow-hidden rounded-[18px] border border-line bg-surface">
-              <Image src={c.img} alt={c.name} width={800} height={600} sizes="(max-width: 1024px) 50vw, 280px"
+              <Image src={asset(c.img)} alt={c.name} width={800} height={600} sizes="(max-width: 1024px) 50vw, 280px"
                 className="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-105" />
               <div className="p-4">
                 <h3 className="font-display text-xl">{c.name}</h3>
@@ -81,7 +82,7 @@ export default function HomePage() {
 
       <section className="mx-auto w-[min(1180px,100%-32px)] pb-14" aria-labelledby="story-title">
         <div className="grid items-center gap-8 md:grid-cols-2">
-          <Image src="/images/story.jpg" alt="خباز يعجن العجين بالدقيق على طاولة خشبية" width={1200} height={766}
+          <Image src={asset("/images/story.jpg")} alt="خباز يعجن العجين بالدقيق على طاولة خشبية" width={1200} height={766}
             sizes="(max-width: 768px) 100vw, 560px" className="aspect-[3/2] w-full rounded-[28px] object-cover" />
           <div>
             <h2 id="story-title" className="font-display text-4xl text-deep dark:text-sand">حكاية فرن من سنة ١٩٩٤</h2>

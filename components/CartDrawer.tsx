@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { byId, DELIVERY_CITY, EXTRAS, money, SIZES } from "@/lib/data";
 import { useCart } from "@/lib/cart";
+import { asset } from "@/lib/asset";
 
 export default function CartDrawer() {
   const { items, subtotal, open, setOpen, setQty, remove, fee, toast } = useCart();
@@ -42,7 +43,7 @@ export default function CartDrawer() {
                     const extrasNames = item.extras.map((e) => EXTRAS.find((x) => x.id === e)?.name).filter(Boolean).join("، ");
                     return (
                       <li key={item.key} className="flex gap-3 rounded-2xl border border-line p-3">
-                        <Image src={p.img} alt="" width={160} height={120} className="h-[72px] w-24 flex-none rounded-xl object-cover" />
+                        <Image src={asset(p.img)} alt="" width={160} height={120} className="h-[72px] w-24 flex-none rounded-xl object-cover" />
                         <div className="min-w-0 flex-1">
                           <p className="font-bold leading-snug">{p.name}</p>
                           <p className="text-xs text-muted">{p.perPiece ? `${money(p.price)} للقطعة — أقل طلب ${(p.minQty ?? 1).toLocaleString("ar-EG")} قطع` : sizeName}{extrasNames ? ` • ${extrasNames}` : ""}</p>

@@ -1,11 +1,13 @@
 "use client";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import ProductCard from "./ProductCard";
 import { CATS, PRODUCTS } from "@/lib/data";
 
 type Sort = "popular" | "price-asc" | "price-desc" | "name";
 
-export default function MenuClient({ initialCat = "all" }: { initialCat?: string }) {
+export default function MenuClient() {
+  const initialCat = useSearchParams().get("cat") ?? "all";
   const [cat, setCat] = useState(CATS.some((c) => c.id === initialCat) ? initialCat : "all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("popular");

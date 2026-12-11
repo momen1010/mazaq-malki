@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
 import ProductClient from "@/components/ProductClient";
 import { byId, catName, money, PRODUCTS } from "@/lib/data";
+import { asset } from "@/lib/asset";
 
 export function generateStaticParams() {
   return PRODUCTS.map((p) => ({ id: p.id }));
@@ -39,13 +40,13 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       <div className="mt-5 grid gap-8 md:grid-cols-2">
         <div>
           <div className="relative">
-            <Image src={p.img} alt={p.name} width={1000} height={750} priority
+            <Image src={asset(p.img)} alt={p.name} width={1000} height={750} priority
               sizes="(max-width: 768px) 100vw, 560px" className="aspect-[4/3] w-full rounded-[24px] object-cover" />
             {p.tag && <span className="absolute start-3 top-3 rounded-full bg-deep px-3 py-1 text-sm font-bold text-[#FFF3D6]">{p.tag}</span>}
           </div>
           <div className="mt-3 grid grid-cols-3 gap-3" aria-label="صور إضافية من نفس القسم">
             {gallery.map((src, i) => (
-              <Image key={src + i} src={src} alt={i === 0 ? p.name : `من قسم ${catName(p.cat)}`} width={400} height={300}
+              <Image key={src + i} src={asset(src)} alt={i === 0 ? p.name : `من قسم ${catName(p.cat)}`} width={400} height={300}
                 sizes="(max-width: 768px) 33vw, 180px" className="aspect-[4/3] w-full rounded-2xl object-cover" />
             ))}
           </div>

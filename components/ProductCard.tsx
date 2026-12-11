@@ -3,13 +3,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { money, type Product } from "@/lib/data";
 import { useCart } from "@/lib/cart";
+import { asset } from "@/lib/asset";
 
 export default function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
   return (
     <article className="flex flex-col overflow-hidden rounded-[18px] border border-line bg-surface">
       <Link href={`/product/${product.id}`} className="relative block" aria-label={`عرض ${product.name}`}>
-        <Image src={product.img} alt={product.name} width={800} height={600}
+        <Image src={asset(product.img)} alt={product.name} width={800} height={600}
           sizes="(max-width: 560px) 50vw, (max-width: 1024px) 33vw, 280px"
           className="aspect-[4/3] w-full object-cover" />
         {product.tag && <span className="absolute start-2.5 top-2.5 rounded-full bg-deep px-3 py-0.5 text-xs font-bold text-[#FFF3D6]">{product.tag}</span>}
