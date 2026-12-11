@@ -2,29 +2,32 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { CATS, PRODUCTS, money, WHATSAPP_NUMBER } from "@/lib/data";
+import { CATS, PRODUCTS, money } from "@/lib/data";
 import {
   OWNER_EMAIL, STATUS_LABEL, STATUS_NEXT, normalizeStatus, saveProductOverride, setOrderStatus,
   signInWithGoogle, signOutAdmin, watchAuth, watchOrders, watchProductOverrides,
   type AdminOrder, type OrderStatus, type ProductOverride,
 } from "@/lib/admin";
+import AdminHeader from "@/components/admin/AdminHeader";
+import BottomNav, { type AdminTab } from "@/components/admin/BottomNav";
+import Button, { ButtonLink } from "@/components/admin/Button";
+import Card from "@/components/admin/Card";
+import EmptyState from "@/components/admin/EmptyState";
+import { Field, Input, NumberInput } from "@/components/admin/Field";
+import OrderRow from "@/components/admin/OrderRow";
+import Sheet from "@/components/admin/Sheet";
+import StatTile from "@/components/admin/StatTile";
+import Tabs from "@/components/admin/Tabs";
 
 const ORDER: OrderStatus[] = ["new", "preparing", "out", "done"];
-const pill: Record<OrderStatus, string> = {
-  new: "bg-[#F6D9CE] text-[#8A3A22]",
-  preparing: "bg-cream text-[#6B3A2A]",
-  out: "bg-[#D6E4F5] text-[#1F4E79]",
-  done: "bg-[#DCE8D2] text-[#3C5A2A]",
-};
-
 const nf = (n: number) => n.toLocaleString("ar-EG");
+const dateOf = (o: AdminOrder) => {
+  const d = o.createdAt && typeof o.createdAt.toDate === "function" ? o.createdAt.toDate() : o.clientCreatedAt ? new Date(o.clientCreatedAt) : null;
+  return d ? d.toDateString() : "";
+};
 const timeOf = (o: AdminOrder) => {
   const d = o.createdAt && typeof o.createdAt.toDate === "function" ? o.createdAt.toDate() : o.clientCreatedAt ? new Date(o.clientCreatedAt) : null;
   return d ? new Intl.DateTimeFormat("ar-EG", { hour: "2-digit", minute: "2-digit" }).format(d) : "—";
-};
-const dayOf = (o: AdminOrder) => {
-  const d = o.createdAt && typeof o.createdAt.toDate === "function" ? o.createdAt.toDate() : o.clientCreatedAt ? new Date(o.clientCreatedAt) : null;
-  return d ? d.toDateString() : "";
 };
 
 export default function AdminPage() {
@@ -32,14 +35,13 @@ export default function AdminPage() {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [overrides, setOverrides] = useState<Record<string, ProductOverride>>({});
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<"orders" | "today" | "products" | "settings">("orders");
+  const [tab, setTab] = useState<AdminTab>("orders");
   const [filter, setFilter] = useState<"all" | OrderStatus>("all");
   const [open, setOpen] = useState<AdminOrder | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [q, setQ] = useState("");
 
   useEffect(() => watchAuth((u) => setUser(u ? { email: u.email } : null)), []);
-
   const allowed = user && user !== "loading" && user.email?.toLowerCase() === OWNER_EMAIL;
 
   useEffect(() => {
@@ -62,7 +64,7 @@ export default function AdminPage() {
 
   const today = useMemo(() => {
     const key = new Date().toDateString();
-    const list = orders.filter((o) => dayOf(o) === key);
+    const list = orders.filter((o) => dateOf(o) === key);
     const revenue = list.reduce((s, o) => s + (Number(o.total) || 0), 0);
     const items = new Map<string, number>();
     list.forEach((o) => (o.items ?? []).forEach((it) => items.set(it.label, (items.get(it.label) ?? 0) + (Number(it.qty) || 0))));
@@ -87,222 +89,148 @@ export default function AdminPage() {
   }
 
   if (user === "loading") {
-    return <main data-admin className="grid min-h-[60vh] place-items-center"><p className="text-muted">جارٍ التحميل…</p></main>;
+    return <main data-admin className="ad-shell"><p className="ad-small">جارٍ التحميل…</p></main>;
   }
 
   if (!user) {
     return (
-      <main data-admin className="mx-auto grid min-h-[70vh] w-[min(440px,100%-32px)] place-items-center">
-        <div className="w-full rounded-[22px] border border-line bg-surface p-6 text-center">
-          <h1 className="font-display text-3xl text-deep dark:text-sand">لوحة تحكم المذاق الملكي</h1>
-          <p className="mt-2 text-sm text-muted">الدخول مخصص لصاحب الفرع فقط.</p>
-          <button onClick={() => signInWithGoogle().catch((e) => setError(String(e?.message ?? e)))}
-            className="mt-6 min-h-12 w-full rounded-full bg-deep font-bold text-[#FFF3D6]">
-            الدخول بحساب Google
-          </button>
-          {error && <p className="mt-3 text-sm font-semibold text-[#A83226]">{error}</p>}
-          <Link href="/" className="mt-4 inline-block text-sm text-muted underline">رجوع للموقع</Link>
-        </div>
+      <main data-admin className="ad-shell" style={{ display: "grid", placeItems: "center", minHeight: "70vh" }}>
+        <Card>
+          <h1 className="ad-h1">لوحة تحكم المذاق الملكي</h1>
+          <p className="ad-small" style={{ marginTop: "8px" }}>الدخول مخصص لصاحب الفرع فقط.</p>
+          <div style={{ marginTop: "16px" }}>
+            <Button block onClick={() => signInWithGoogle().catch((e) => setError(String(e?.message ?? e)))}>الدخول بحساب Google</Button>
+          </div>
+          {error ? <p className="ad-error" style={{ marginTop: "12px" }}>{error}</p> : null}
+          <p className="ad-meta" style={{ marginTop: "12px" }}><Link href="/">رجوع للموقع</Link></p>
+        </Card>
       </main>
     );
   }
 
   if (!allowed) {
     return (
-      <main data-admin className="mx-auto grid min-h-[70vh] w-[min(440px,100%-32px)] place-items-center">
-        <div className="w-full rounded-[22px] border border-line bg-surface p-6 text-center">
-          <h1 className="font-display text-2xl text-deep dark:text-sand">الحساب ده مش مسموح له</h1>
-          <p className="mt-2 text-sm text-muted">سجّل خروج وادخل بحساب صاحب الفرع.</p>
-          <button onClick={() => signOutAdmin()} className="mt-5 min-h-12 w-full rounded-full border-2 border-brown font-bold text-deep dark:text-sand">تسجيل الخروج</button>
-        </div>
+      <main data-admin className="ad-shell" style={{ display: "grid", placeItems: "center", minHeight: "70vh" }}>
+        <Card>
+          <h1 className="ad-h2">الحساب ده مش مسموح له</h1>
+          <p className="ad-small" style={{ marginTop: "8px" }}>سجّل خروج وادخل بحساب صاحب الفرع.</p>
+          <div style={{ marginTop: "16px" }}><Button variant="secondary" block onClick={() => signOutAdmin()}>تسجيل الخروج</Button></div>
+        </Card>
       </main>
     );
   }
 
   return (
-    <main data-admin className="mx-auto w-[min(1080px,100%-24px)] pb-28 pt-4">
-      <header className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl text-deep dark:text-sand">لوحة الطلبات</h1>
-          <p className="text-sm text-muted">النهاردة {new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}</p>
-        </div>
-        <button onClick={() => signOutAdmin()} className="rounded-full border border-line px-4 py-2 text-sm font-semibold">خروج</button>
-      </header>
-
-      {error && <p className="mt-3 rounded-xl bg-[#F6D9CE] px-4 py-2 text-sm font-semibold text-[#8A3A22]">{error}</p>}
+    <main data-admin className="ad-shell">
+      <AdminHeader title="لوحة الطلبات" subtitle={`النهاردة ${new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}`} onSignOut={() => signOutAdmin()} />
+      {error ? <p className="ad-error" style={{ marginBottom: "12px" }}>{error}</p> : null}
 
       {tab === "orders" && (
-        <section className="mt-4">
-          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2">
-            {([["all", "الكل"], ...ORDER.map((s) => [s, STATUS_LABEL[s]] as [string, string])] as [string, string][]).map(([k, label]) => (
-              <button key={k} onClick={() => setFilter(k as "all" | OrderStatus)}
-                className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold ${filter === k ? "bg-deep text-[#FFF3D6]" : "border border-line bg-surface"}`}>
-                {label} <span className="opacity-70">{nf(counts[k] ?? 0)}</span>
-              </button>
+        <section className="ad-stack">
+          <Tabs label="حالة الطلبات" value={filter} onChange={setFilter}
+            items={[{ key: "all" as const, label: "الكل", count: counts.all }, ...ORDER.map((s) => ({ key: s, label: STATUS_LABEL[s], count: counts[s] }))]} />
+          <Field label="بحث"><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="رقم الطلب أو الاسم أو الموبايل" /></Field>
+          {shown.length === 0
+            ? <EmptyState title="مفيش طلبات هنا." />
+            : shown.map((o) => (
+              <OrderRow key={o.id} order={o} busy={busy === o.id} onAdvance={() => advance(o)} onOpen={() => setOpen(o)} />
             ))}
-          </div>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث برقم الطلب أو الاسم أو الموبايل"
-            className="mt-2 min-h-11 w-full rounded-xl border border-line bg-surface px-4 text-sm" />
-          <div className="mt-3 space-y-3">
-            {shown.length === 0 && <p className="rounded-2xl border border-line bg-surface p-6 text-center text-muted">مفيش طلبات هنا.</p>}
-            {shown.map((o) => {
-              const st = normalizeStatus(o.status);
-              const next = STATUS_NEXT[st];
-              return (
-                <article key={o.id} className="rounded-[20px] border border-line bg-surface p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className={`rounded-full px-3 py-1 text-xs font-bold ${pill[st]}`}>{STATUS_LABEL[st]}</span>
-                    <div className="text-sm text-muted">
-                      طلب <b dir="ltr" className="text-ink dark:text-sand">{o.number}</b> · {timeOf(o)}
-                    </div>
-                  </div>
-                  <h2 className="mt-2 text-lg font-bold">{o.name}</h2>
-                  <p className="text-sm text-muted">{o.fulfill === "delivery" ? `توصيل · ${o.address || "مغاغة"}` : "استلام من الفرن"}</p>
-                  <p className="mt-2 line-clamp-2 text-sm">{(o.items ?? []).map((i) => `${i.label} ${nf(Number(i.qty) || 0)}`).join(" · ")}</p>
-                  <div className="mt-3 flex items-center justify-between gap-3">
-                    {next ? (
-                      <button disabled={busy === o.id} onClick={() => advance(o)}
-                        className="min-h-11 rounded-full bg-deep px-5 font-bold text-[#FFF3D6] disabled:opacity-60">
-                        {busy === o.id ? "…" : next.label}
-                      </button>
-                    ) : <span className="text-sm font-semibold text-muted">تم التسليم</span>}
-                    <div className="text-right">
-                      <div className="text-lg font-bold">{money(Number(o.total) || 0)}</div>
-                      <button onClick={() => setOpen(o)} className="text-xs font-semibold text-deep underline dark:text-sand">تفاصيل</button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
         </section>
       )}
 
       {tab === "today" && (
-        <section className="mt-4 grid gap-3 sm:grid-cols-2">
-          {[
-            ["طلبات النهاردة", nf(today.count)],
-            ["الإيراد", money(today.revenue)],
-            ["متوسط الطلب", money(today.avg)],
-            ["أكثر صنف", today.top ? `${today.top[0]} (${nf(today.top[1])})` : "—"],
-          ].map(([k, v]) => (
-            <div key={k} className="rounded-[20px] border border-line bg-surface p-4">
-              <p className="text-sm text-muted">{k}</p>
-              <p className="mt-1 font-display text-2xl text-deep dark:text-sand">{v}</p>
-            </div>
-          ))}
-          <div className="rounded-[20px] border border-line bg-surface p-4 sm:col-span-2">
-            <p className="text-sm text-muted">طرق الدفع</p>
-            <ul className="mt-2 space-y-1">
-              {today.byPay.length === 0 && <li className="text-muted">—</li>}
-              {today.byPay.map(([k, v]) => (
-                <li key={k} className="flex justify-between text-sm"><span>{k === "cash" ? "كاش" : k === "vodafone" ? "فودافون كاش" : k === "instapay" ? "إنستا باي" : k}</span><b>{nf(v)}</b></li>
-              ))}
-            </ul>
+        <section className="ad-grid-2">
+          <StatTile label="طلبات النهاردة" value={nf(today.count)} />
+          <StatTile label="الإيراد" value={money(today.revenue)} />
+          <StatTile label="متوسط الطلب" value={money(today.avg)} />
+          <StatTile label="أكثر صنف" value={today.top ? today.top[0] : "—"} hint={today.top ? `${nf(today.top[1])} قطعة` : undefined} />
+          <div style={{ gridColumn: "1 / -1" }}>
+            <Card>
+              <p className="ad-meta" style={{ marginTop: 0 }}>طرق الدفع</p>
+              {today.byPay.length === 0 ? <p className="ad-small" style={{ margin: 0 }}>—</p> : (
+                <div className="ad-dl">
+                  {today.byPay.map(([k, v]) => (
+                    <div key={k}><span className="ad-small">{k === "cash" ? "كاش" : k === "vodafone" ? "فودافون كاش" : k === "instapay" ? "إنستا باي" : k}</span><b className="ad-num">{nf(v)}</b></div>
+                  ))}
+                </div>
+              )}
+            </Card>
           </div>
         </section>
       )}
 
       {tab === "products" && (
-        <section className="mt-4">
-          <p className="rounded-xl bg-cream px-4 py-2 text-xs font-semibold text-[#6B3A2A]">
-            الأسعار والأسماء بتتحفظ في Firestore. منيو الموقع بيقرا من ملف البيانات نفسه، فالتعديل هنا مسجّل ومحفوظ لكن مش ظاهر للعملاء لحد ما نربطه.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {CATS.map((c) => <span key={c.id} className="rounded-full border border-line px-3 py-1 text-xs font-semibold">{c.name}</span>)}
-          </div>
-          <div className="mt-3 space-y-2">
-            {PRODUCTS.map((p) => {
-              const ov = overrides[p.id] ?? {};
-              const price = ov.price ?? p.price;
-              const available = ov.available ?? true;
-              return (
-                <div key={p.id} className="flex items-center justify-between gap-3 rounded-[18px] border border-line bg-surface p-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">{ov.name ?? p.name}</p>
-                    <p className="text-xs text-muted">{CATS.find((c) => c.id === p.cat)?.name}</p>
+        <section className="ad-stack">
+          <p className="ad-note">الأسعار والأسماء بتتحفظ في Firestore. منيو الموقع بيقرا من ملف البيانات نفسه، فالتعديل هنا محفوظ لكن مش ظاهر للعملاء لحد ما نربطه.</p>
+          <div className="ad-tabs">{CATS.map((c) => <span key={c.id} className="ad-tab" aria-hidden="true">{c.name}</span>)}</div>
+          {PRODUCTS.map((p) => {
+            const ov = overrides[p.id] ?? {};
+            const price = ov.price ?? p.price;
+            const available = ov.available ?? true;
+            return (
+              <Card key={p.id}>
+                <div className="ad-head">
+                  <div style={{ minWidth: 0 }}>
+                    <p className="ad-h2" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ov.name ?? p.name}</p>
+                    <p className="ad-meta" style={{ margin: 0 }}>{CATS.find((c) => c.id === p.cat)?.name}</p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <input defaultValue={price} inputMode="numeric" aria-label={`سعر ${p.name}`}
-                      onBlur={(e) => { const v = Number(e.target.value); if (Number.isFinite(v) && v >= 0 && v !== price) saveProductOverride(p.id, { price: v }).catch(() => {}); }}
-                      className="w-20 rounded-lg border border-line bg-bg px-2 py-1 text-center" dir="ltr" />
-                    <button onClick={() => saveProductOverride(p.id, { available: !available }).catch(() => {})}
-                      className={`rounded-full px-3 py-1 text-xs font-bold ${available ? "bg-[#DCE8D2] text-[#3C5A2A]" : "bg-[#F6D9CE] text-[#8A3A22]"}`}>
+                  <div className="ad-row-inline">
+                    <NumberInput defaultValue={price} aria-label={`سعر ${p.name}`} style={{ width: "76px" }}
+                      onBlur={(e) => { const val = Number(e.target.value); if (Number.isFinite(val) && val >= 0 && val !== price) saveProductOverride(p.id, { price: val }).catch(() => {}); }} />
+                    <Button size="sm" variant={available ? "secondary" : "danger"} onClick={() => saveProductOverride(p.id, { available: !available }).catch(() => {})}>
                       {available ? "متاح" : "مخفي"}
-                    </button>
+                    </Button>
                   </div>
                 </div>
-              );
-            })}
-          </div>
+              </Card>
+            );
+          })}
         </section>
       )}
 
       {tab === "settings" && (
-        <section className="mt-4 space-y-3">
-          <div className="rounded-[20px] border border-line bg-surface p-4">
-            <p className="text-sm text-muted">الحساب المسجّل</p>
-            <p className="mt-1 font-semibold" dir="ltr">{user.email}</p>
-          </div>
-          <div className="rounded-[20px] border border-line bg-surface p-4 text-sm">
-            <p className="text-muted">إجمالي الطلبات المحمّلة</p>
-            <p className="mt-1 font-bold">{nf(orders.length)}</p>
-          </div>
-          <button onClick={() => signOutAdmin()} className="min-h-12 w-full rounded-full border-2 border-brown font-bold text-deep dark:text-sand">تسجيل الخروج</button>
+        <section className="ad-stack">
+          <Card>
+            <p className="ad-meta" style={{ marginTop: 0 }}>الحساب المسجّل</p>
+            <p className="ad-body ad-ltr" style={{ margin: 0, fontWeight: 700 }}>{user.email}</p>
+          </Card>
+          <StatTile label="إجمالي الطلبات المحمّلة" value={nf(orders.length)} />
+          <Button variant="secondary" block onClick={() => signOutAdmin()}>تسجيل الخروج</Button>
         </section>
       )}
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end bg-black/40 sm:items-center sm:justify-center" role="dialog" aria-modal="true">
-          <div className="max-h-[88vh] w-full overflow-y-auto rounded-t-[24px] bg-bg p-5 sm:max-w-lg sm:rounded-[24px]">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-2xl">تفاصيل الطلب</h2>
-              <button onClick={() => setOpen(null)} className="rounded-full border border-line px-3 py-1 text-sm">إغلاق</button>
-            </div>
-            <p className="mt-2 text-sm text-muted">طلب <b dir="ltr">{open.number}</b> · {timeOf(open)}</p>
-            <div className="mt-3 rounded-2xl border border-line bg-surface p-3">
-              <p className="font-bold">{open.name}</p>
-              <a href={`tel:${open.mobile}`} dir="ltr" className="mt-1 block text-deep underline dark:text-sand">{open.mobile}</a>
-              <p className="mt-1 text-sm text-muted">{open.fulfill === "delivery" ? open.address : "استلام من الفرن"}</p>
-            </div>
-            <ul className="mt-3 space-y-1 text-sm">
-              {(open.items ?? []).map((i, idx) => (
-                <li key={idx} className="flex justify-between gap-2"><span>{i.label}</span><b>{money((Number(i.unit) || 0) * (Number(i.qty) || 0))}</b></li>
-              ))}
-            </ul>
-            <dl className="mt-3 space-y-1 border-t border-line pt-3 text-sm">
-              <div className="flex justify-between"><dt>المجموع الفرعي</dt><dd>{money(Number(open.subtotal) || 0)}</dd></div>
-              <div className="flex justify-between"><dt>التوصيل</dt><dd>{money(Number(open.deliveryFee) || 0)}</dd></div>
-              <div className="flex justify-between text-lg font-bold"><dt>الإجمالي</dt><dd>{money(Number(open.total) || 0)}</dd></div>
-              <div className="flex justify-between text-muted"><dt>الدفع</dt><dd>{open.pay === "cash" ? "كاش عند الاستلام" : open.pay === "vodafone" ? "فودافون كاش" : "إنستا باي"}</dd></div>
-            </dl>
-            <div className="mt-4 grid gap-2 sm:grid-cols-2">
-              <a href={`tel:${open.mobile}`} className="grid min-h-12 place-items-center rounded-full bg-deep font-bold text-[#FFF3D6]">اتصل بالعميل</a>
-              <a target="_blank" rel="noreferrer"
-                href={`https://wa.me/2${open.mobile.replace(/^0/, "")}?text=${encodeURIComponent(`مرحبًا ${open.name}، بخصوص طلبك ${open.number} من المذاق الملكي`)}`}
-                className="grid min-h-12 place-items-center rounded-full bg-[#4C6B2F] font-bold text-white">واتساب</a>
-            </div>
-            {STATUS_NEXT[normalizeStatus(open.status)] && (
-              <button onClick={() => advance(open)} className="mt-2 min-h-12 w-full rounded-full border-2 border-brown font-bold">
-                {STATUS_NEXT[normalizeStatus(open.status)]!.label}
-              </button>
-            )}
+        <Sheet title="تفاصيل الطلب" onClose={() => setOpen(null)}>
+          <p className="ad-meta" style={{ marginTop: 0 }}>طلب <b className="ad-ltr">{open.number}</b> · {timeOf(open)}</p>
+          <Card>
+            <p className="ad-h2">{open.name}</p>
+            <p className="ad-body ad-ltr" style={{ margin: 0 }}><a href={`tel:${open.mobile}`}>{open.mobile}</a></p>
+            <p className="ad-small" style={{ margin: "4px 0 0" }}>{open.fulfill === "delivery" ? open.address : "استلام من الفرن"}</p>
+          </Card>
+          <div className="ad-dl" style={{ marginTop: "12px", borderTop: 0, paddingTop: 0 }}>
+            {(open.items ?? []).map((i, idx) => (
+              <div key={idx}><span className="ad-small">{i.label}</span><b className="ad-num">{money((Number(i.unit) || 0) * (Number(i.qty) || 0))}</b></div>
+            ))}
           </div>
-        </div>
+          <div className="ad-dl" style={{ marginTop: "12px" }}>
+            <div><span className="ad-small">المجموع الفرعي</span><span className="ad-num">{money(Number(open.subtotal) || 0)}</span></div>
+            <div><span className="ad-small">التوصيل</span><span className="ad-num">{money(Number(open.deliveryFee) || 0)}</span></div>
+            <div><span className="ad-h2">الإجمالي</span><span className="ad-num">{money(Number(open.total) || 0)}</span></div>
+            <div><span className="ad-small">الدفع</span><span className="ad-small">{open.pay === "cash" ? "كاش عند الاستلام" : open.pay === "vodafone" ? "فودافون كاش" : "إنستا باي"}</span></div>
+          </div>
+          <div className="ad-grid-2" style={{ marginTop: "16px" }}>
+            <ButtonLink href={`tel:${open.mobile}`} variant="primary">اتصل بالعميل</ButtonLink>
+            <ButtonLink href={`https://wa.me/2${open.mobile.replace(/^0/, "")}?text=${encodeURIComponent(`مرحبًا ${open.name}، بخصوص طلبك ${open.number} من المذاق الملكي`)}`} variant="whatsapp" external>واتساب</ButtonLink>
+          </div>
+          {STATUS_NEXT[normalizeStatus(open.status)] && (
+            <div style={{ marginTop: "8px" }}>
+              <Button variant="secondary" block onClick={() => advance(open)}>{STATUS_NEXT[normalizeStatus(open.status)]!.label}</Button>
+            </div>
+          )}
+        </Sheet>
       )}
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex w-[min(1080px,100%-16px)] items-stretch justify-between">
-          {([["orders", "الطلبات"], ["today", "النهاردة"], ["products", "المنتجات"], ["settings", "الإعدادات"]] as const).map(([k, label]) => (
-            <button key={k} onClick={() => setTab(k)}
-              className={`flex-1 py-3 text-center text-xs font-bold ${tab === k ? "text-deep dark:text-sand" : "text-muted"}`}>
-              <span className={`mx-auto mb-1 block h-1.5 w-1.5 rounded-full ${tab === k ? "bg-deep" : "bg-transparent"}`} />
-              {label}
-            </button>
-          ))}
-        </div>
-      </nav>
-      <p className="sr-only">رقم واتساب الفرع {WHATSAPP_NUMBER}</p>
+      <BottomNav value={tab} onChange={setTab} />
     </main>
   );
 }
