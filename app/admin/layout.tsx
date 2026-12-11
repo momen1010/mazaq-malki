@@ -1,17 +1,12 @@
 import type { Metadata } from "next";
-import { tokensCss } from "@/lib/admin-ds/tokens";
+import "./admin.css";
+import AdminShell from "@/components/admin/AdminShell";
 
 export const metadata: Metadata = {
-  title: "لوحة التحكم",
+  title: "لوحة التحكم | المذاق الملكي",
   robots: { index: false, follow: false },
 };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <>
-      {/* نظام التصميم: التوكنز وكلاسات المكوّنات، من ملف واحد */}
-      <style dangerouslySetInnerHTML={{ __html: tokensCss }} />
-      {children}
-    </>
-  );
+  return <AdminShell>{children}</AdminShell>;
 }

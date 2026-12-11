@@ -1,7 +1,15 @@
-"use client";
-import { STATUS_LABEL, normalizeStatus, type OrderStatus } from "@/lib/admin";
+import { STATUS_LABEL } from "@/lib/admin";
 
-export default function StatusChip({ status }: { status: string | OrderStatus }) {
-  const s = normalizeStatus(status);
-  return <span className={`ad-chip ad-chip--${s}`}>{STATUS_LABEL[s]}</span>;
+const CLS: Record<string, string> = {
+  new: "adm-chip--new",
+  preparing: "adm-chip--preparing",
+  out: "adm-chip--out",
+  done: "adm-chip--done",
+  cancelled: "adm-chip--cancelled",
+};
+
+export default function StatusChip({ status }: { status: string }) {
+  const key = CLS[status] ? status : "new";
+  const label = status === "cancelled" ? "ملغي" : STATUS_LABEL[key as keyof typeof STATUS_LABEL] ?? status;
+  return <span className={`adm-chip ${CLS[key]}`}>{label}</span>;
 }
