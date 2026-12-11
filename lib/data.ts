@@ -8,7 +8,7 @@ export interface Product {
 }
 
 export const CATS: Category[] = [
-  { id: "bread", name: "فينو وشامي", desc: "فينو طازج بالقطعة وعيش شامي طري", img: "/images/fino.jpg" },
+  { id: "bread", name: "فينو", desc: "فينو طازج بالسمسم، بالقطعة", img: "/images/fino.jpg" },
   { id: "pastry", name: "معجنات", desc: "فطير وباتيه وكرواسون بالزبدة", img: "/images/cat-pastry.jpg" },
   { id: "baqsamat", name: "بقسماط ومنين", desc: "بقسماط بالسمسم ومنين بالعجوة وسادة", img: "/images/baqsamat.jpg" },
   { id: "sweets", name: "كيك وحلويات", desc: "شرقي وغربي على أصوله", img: "/images/cat-sweets.jpg" },
@@ -18,7 +18,6 @@ export const CATS: Category[] = [
 
 export const PRODUCTS: Product[] = [
   { id: "fino", cat: "bread", name: "فينو بالسمسم", desc: "فينو طري هش بوجه دهبي وسمسم محمّص، مثالي للسندويتشات والمدرسة. السعر للقطعة وأقل طلب ٥ قطع.", price: 2, weight: "القطعة — ٨٠ جم تقريبًا • أقل طلب ٥ قطع (١٠ ج.م)", cal: 210, img: "/images/fino.jpg", best: true, tag: "٢ ج.م للقطعة", ing: "دقيق فاخر، لبن، زبدة، سمسم، خميرة، سكر، ملح", minQty: 5, perPiece: true },
-  { id: "shami", cat: "bread", name: "عيش شامي طري", desc: "رقيق ومرن، بيتلف حوالين الشاورما والفلافل من غير ما يتقطع.", price: 30, weight: "عبوة ٨ أرغفة — ٤٠٠ جم", cal: 170, img: "/images/shami.jpg", ing: "دقيق أبيض، خميرة، زيت نباتي، ملح، ماء" },
   { id: "croissant", cat: "pastry", name: "كرواسون بالزبدة", desc: "طبقات رقيقة بتتفتت في البق، بزبدة طبيعية وتخمير بطيء.", price: 55, weight: "قطعة — ٩٠ جم", cal: 320, img: "/images/croissant.jpg", best: true, tag: "الأكثر مبيعًا", ing: "دقيق، زبدة طبيعية، لبن، خميرة، سكر، ملح" },
   { id: "feteer", cat: "pastry", name: "فطير مشلتت بالسمن البلدي", desc: "فطيرة مورّقة طبقة فوق طبقة، تتاكل بالعسل الأسود والجبنة القديمة.", price: 180, weight: "فطيرة كاملة — ٨٠٠ جم", cal: 1450, img: "/images/feteer.jpg", best: true, tag: "توقيع الفرن", ing: "دقيق، سمن بلدي، ماء، ملح، سكر" },
   { id: "cheese", cat: "pastry", name: "باتيه بالجبنة", desc: "عجينة قطنية محشية جبنة بيضاء بالنعناع، دهبي من بره وطري من جوه.", price: 48, weight: "قطعة — ١٢٠ جم", cal: 340, img: "/images/cheese.jpg", ing: "دقيق، جبنة بيضاء، نعناع، زبدة، لبن، خميرة" },
@@ -61,7 +60,7 @@ export const REVIEWS = [
   { name: "منى عبد الرحمن", area: "مغاغة", stars: 4, text: "الكرواسون طبقاته تحفة والفينو بالسمسم بقى أساسي في لانش بوكس الأولاد. والتوصيل داخل مغاغة سريع." },
 ];
 export const SCHEDULE = [
-  { h: 7, label: "٧:٠٠ صباحًا", what: "فينو وشامي الفطار" },
+  { h: 7, label: "٧:٠٠ صباحًا", what: "فينو الفطار" },
   { h: 12, label: "١٢:٠٠ ظهرًا", what: "معجنات ومناقيش الغدا" },
   { h: 17, label: "٥:٠٠ مساءً", what: "جاتوه وكيك وحلويات العصاري" },
   { h: 20, label: "٨:٠٠ مساءً", what: "خبز العشا والكنافة السخنة" },

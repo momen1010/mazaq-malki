@@ -12,7 +12,7 @@ const plex = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500", 
 export const metadata: Metadata = {
   metadataBase: new URL("https://al-mazaq-al-malaki.vercel.app"),
   title: { default: "المذاق الملكي | مخبوزات مصرية طازجة من الفرن", template: "%s | المذاق الملكي" },
-  description: "المذاق الملكي — فينو وشامي ومعجنات وبقسماط ومنين وجاتوه وتورتة وحلويات مصرية، وعسل ومكسرات. تُخبز طازجة كل يوم في مغاغة، اطلب أونلاين واستلم من الفرن أو يوصلك لحد الباب داخل مغاغة وبدون حد أدنى للطلب.",
+  description: "المذاق الملكي — فينو ومعجنات وبقسماط ومنين وجاتوه وتورتة وحلويات مصرية، وعسل ومكسرات. تُخبز طازجة كل يوم في مغاغة، اطلب أونلاين واستلم من الفرن أو يوصلك لحد الباب داخل مغاغة وبدون حد أدنى للطلب.",
   openGraph: {
     title: "المذاق الملكي | مخبوزات مصرية طازجة",
     description: "دفء الفرن في كل رغيف: فينو بالسمسم بـ٢ جنيه للقطعة، فطير مشلتت، جاتوه، كنافة وبسبوسة — طازج من الفرن النهاردة.",
@@ -30,7 +30,7 @@ const jsonLd = {
   name: "المذاق الملكي",
   logo: "https://al-mazaq-al-malaki.vercel.app/images/logo-royal-v2.jpg",
   image: "https://al-mazaq-al-malaki.vercel.app/images/logo-royal-v2.jpg",
-  description: "مخبوزات مصرية طازجة: فينو وشامي ومعجنات وبقسماط ومنين وجاتوه وحلويات تُخبز يوميًا، وعسل ومكسرات.",
+  description: "مخبوزات مصرية طازجة: فينو ومعجنات وبقسماط ومنين وجاتوه وحلويات تُخبز يوميًا، وعسل ومكسرات.",
   servesCuisine: "Egyptian",
   priceRange: "EGP",
   openingHours: "Mo-Su 06:00-23:00",

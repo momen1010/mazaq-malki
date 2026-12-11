@@ -4,7 +4,7 @@ import MenuClient from "@/components/MenuClient";
 
 export const metadata: Metadata = {
   title: "المنيو",
-  description: "منيو المذاق الملكي: فينو وشامي، معجنات، بقسماط ومنين، كيك وحلويات، جاتوه وتورتة، وعسل ومكسرات — بأسعار وأوزان واضحة.",
+  description: "منيو المذاق الملكي: فينو، معجنات، بقسماط ومنين، كيك وحلويات، جاتوه وتورتة، وعسل ومكسرات — بأسعار وأوزان واضحة.",
 };
 
 export default function MenuPage() {

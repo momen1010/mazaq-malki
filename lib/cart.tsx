@@ -71,7 +71,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setFavorites(load<string[]>("am-favorites", []).filter((id) => byId(id)));
     setStamps(Math.min(STAMPS_GOAL, Math.max(0, load<number>("am-stamps", 0) || 0)));
     const last = load<Order | null>("am-last-order", null);
-    setLastOrder(last && last.items?.length ? last : null);
+    const lastItems = last?.items?.filter((i) => byId(i.id)) ?? [];
+    setLastOrder(last && lastItems.length ? { ...last, items: lastItems } : null);
     hydratedRef.current = true;
   }, []);
   useEffect(() => { if (hydratedRef.current) localStorage.setItem("am-cart", JSON.stringify(items)); }, [items]);
