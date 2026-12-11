@@ -44,6 +44,7 @@ export const SIZES = [
   { id: "std", name: "الحجم العادي", mult: 1 },
   { id: "large", name: "حجم عائلي ×١٫٦", mult: 1.6 },
 ];
+// الإضافات موقوفة حاليًا بقرار صاحب الموقع، وستعود لاحقًا مخصصة لكل منتج حسب المنيو. لا تُعرض في الواجهة الآن.
 export const EXTRAS = [
   { id: "sesame", name: "سمسم زيادة", price: 5 },
   { id: "honey", name: "عسل أسود", price: 15 },

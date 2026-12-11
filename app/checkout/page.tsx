@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { byId, DELIVERY_CITY, EXTRAS, money, PAYMENT_PHONE, SIZES, WHATSAPP_NUMBER } from "@/lib/data";
+import { byId, DELIVERY_CITY, money, PAYMENT_PHONE, SIZES, WHATSAPP_NUMBER } from "@/lib/data";
 import { useCart, type Order } from "@/lib/cart";
 import { recordOrder } from "@/lib/orders";
 
@@ -29,8 +29,7 @@ export default function CheckoutPage() {
   const lines = useMemo(() => items.map((i) => {
     const p = byId(i.id);
     const sizeName = SIZES.find((s) => s.id === i.size)?.name ?? "";
-    const extras = i.extras.map((e) => EXTRAS.find((x) => x.id === e)?.name).filter(Boolean).join("، ");
-    return { ...i, label: `${p?.name ?? i.id} (${p?.perPiece ? "بالقطعة" : sizeName}${extras ? ` + ${extras}` : ""}) × ${i.qty}` };
+    return { ...i, label: `${p?.name ?? i.id} (${p?.perPiece ? "بالقطعة" : sizeName}) × ${i.qty}` };
   }), [items]);
 
   function submit(e: React.FormEvent) {
@@ -106,7 +105,7 @@ export default function CheckoutPage() {
               : `👑 اتضاف ختم لبطاقة نقاط المذاق الملكي — بقى عندك ${done.stampsAfter.toLocaleString("ar-EG")} من ٥ أختام.`}
         </p>
         <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <a href={done.whatsapp} target="_blank" rel="noreferrer" className="inline-flex min-h-[52px] items-center justify-center rounded-full bg-[#4C6B2F] px-7 font-bold text-white">إرسال الطلب واتساب</a>
+          <a href={done.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[52px] items-center justify-center rounded-full bg-[#4C6B2F] px-7 font-bold text-white">إرسال الطلب واتساب</a>
           <button type="button" onClick={async () => { await navigator.clipboard.writeText(done.text); setCopied(true); }}
             className="min-h-[52px] rounded-full border-2 border-brown px-7 font-bold text-deep dark:text-sand">
             {copied ? "اتنسخ ✓" : "نسخ نص الطلب"}
@@ -141,12 +140,12 @@ export default function CheckoutPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="co-name" className={labelCls}>الاسم بالكامل</label>
-                <input id="co-name" className={inputCls} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="مثال: أحمد محمود" />
+                <input id="co-name" maxLength={60} className={inputCls} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="مثال: أحمد محمود" />
                 {errors.name && <p className="mt-1 text-sm font-semibold text-[#A83226]">{errors.name}</p>}
               </div>
               <div>
                 <label htmlFor="co-mobile" className={labelCls}>رقم الموبايل</label>
-                <input id="co-mobile" className={inputCls} value={mobile} onChange={(e) => setMobile(e.target.value.replace(/[^\d]/g, "").slice(0, 11))}
+                <input id="co-mobile" maxLength={11} className={inputCls} value={mobile} onChange={(e) => setMobile(e.target.value.replace(/[^\d]/g, "").slice(0, 11))}
                   inputMode="numeric" autoComplete="tel" placeholder="01xxxxxxxxx" dir="ltr" style={{ textAlign: "right" }} />
                 {errors.mobile && <p className="mt-1 text-sm font-semibold text-[#A83226]">{errors.mobile}</p>}
               </div>
@@ -167,7 +166,7 @@ export default function CheckoutPage() {
                 <p className="rounded-xl bg-cream px-4 py-3 font-semibold text-[#6B3A2A]">{rewardAvailable ? "🎉 مكافأة أختامك جاهزة: التوصيل مجانًا في الطلب ده داخل مغاغة." : `التوصيل داخل ${DELIVERY_CITY} فقط، برسوم ثابتة ${money(fee)} وبدون حد أدنى للطلب.`}</p>
                 <div className="mt-4">
                   <label htmlFor="co-address" className={labelCls}>عنوانك بالتفصيل في {DELIVERY_CITY} *</label>
-                  <textarea id="co-address" className={`${inputCls} min-h-24 py-3`} value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" required
+                  <textarea id="co-address" maxLength={300} className={`${inputCls} min-h-24 py-3`} value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" required
                     placeholder="مثال: شارع الجمهورية، بجوار صيدلية...، عمارة رقم...، الدور...، شقة...، وأقرب علامة مميزة" />
                   {errors.address && <p className="mt-1 text-sm font-semibold text-[#A83226]">{errors.address}</p>}
                 </div>

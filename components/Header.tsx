@@ -21,10 +21,11 @@ export default function Header() {
           <Logo />
         </Link>
         <button type="button" onClick={() => setOpen(true)}
-          className="ms-auto flex min-h-11 items-center gap-2 rounded-full bg-deep px-4 font-bold text-[#FFF3D6] sm:order-3 sm:ms-0"
-          aria-label={`فتح السلة، ${count} صنف`}>
+          className="ms-auto flex min-h-12 items-center gap-2 rounded-full bg-gradient-to-l from-[#7A1F1F] to-deep px-5 font-extrabold text-[#FFE9B8] shadow-[0_8px_22px_rgba(122,31,31,0.35)] transition hover:brightness-110 active:scale-95 sm:order-3 sm:ms-0"
+          aria-label={`فتح السلة، ${count} قطعة`}>
+          <span aria-hidden="true" className="text-lg leading-none">🧺</span>
           السلة
-          <span className="grid h-6 min-w-6 place-items-center rounded-full bg-sand px-1.5 text-sm text-[#5A3226]">{count.toLocaleString("ar-EG")}</span>
+          <span key={count} className="cart-count-pop grid h-7 min-w-7 place-items-center rounded-full bg-gradient-to-l from-[#E9C766] to-[#C9A227] px-1.5 text-sm font-extrabold text-[#3E241B]">{count.toLocaleString("ar-EG")}</span>
         </button>
         <nav className="order-3 flex w-full justify-around border-t border-line pt-1 sm:order-2 sm:ms-auto sm:w-auto sm:justify-start sm:gap-1 sm:border-0 sm:pt-0" aria-label="التنقل الرئيسي">
           {LINKS.map((l) => {

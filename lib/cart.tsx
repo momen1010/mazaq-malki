@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { DELIVERY_FEE, EXTRAS, SIZES } from "./data";
+import { DELIVERY_FEE, SIZES } from "./data";
 import { liveProduct } from "./catalog";
 const byId = liveProduct;
 
@@ -43,13 +43,13 @@ function load<T>(key: string, fallback: T): T {
   catch { return fallback; }
 }
 
-function buildItem(id: string, size: string, extras: string[], qty: number): CartItem | null {
+// الإضافات موقوفة حاليًا بقرار صاحب الموقع؛ الحقل باقٍ في البنية لإعادة تفعيلها لاحقًا لكل منتج.
+function buildItem(id: string, size: string, _extras: string[], qty: number): CartItem | null {
   const p = liveProduct(id); if (!p) return null;
   const mult = p.perPiece ? 1 : (SIZES.find((s) => s.id === size)?.mult ?? 1);
-  const extrasTotal = extras.reduce((sum, e) => sum + (EXTRAS.find((x) => x.id === e)?.price ?? 0), 0);
-  const unit = Math.round(p.price * mult) + extrasTotal;
-  const key = `${id}|${size}|${[...extras].sort().join(",")}`;
-  return { key, id, size, extras, qty: Math.max(p.minQty ?? 1, qty), unit };
+  const unit = Math.round(p.price * mult);
+  const key = `${id}|${size}|`;
+  return { key, id, size, extras: [], qty: Math.max(p.minQty ?? 1, qty), unit };
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
@@ -64,16 +64,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    setItems(load<CartItem[]>("am-cart", []).filter((i) => byId(i.id)).map((i) => {
-      const prod = byId(i.id)!;
-      return { ...i, qty: Math.max(prod.minQty ?? 1, i.qty), unit: prod.perPiece ? prod.price + i.extras.reduce((sum, e) => sum + (EXTRAS.find((x) => x.id === e)?.price ?? 0), 0) : i.unit };
-    }));
+    // تنظيف السلات القديمة: حذف أي إضافات مسجلة وإعادة حساب السعر الأساسي ودمج المكرر
+    const cleaned = new Map<string, CartItem>();
+    for (const i of load<CartItem[]>("am-cart", []).filter((x) => byId(x.id))) {
+      const rebuilt = buildItem(i.id, i.size, [], Math.max(byId(i.id)!.minQty ?? 1, i.qty));
+      if (!rebuilt) continue;
+      const prev = cleaned.get(rebuilt.key);
+      cleaned.set(rebuilt.key, prev ? { ...prev, qty: prev.qty + rebuilt.qty } : rebuilt);
+    }
+    setItems([...cleaned.values()]);
     const savedOrders = load<Record<string, Order>>("am-orders", {});
     setOrders(savedOrders);
     setFavorites(load<string[]>("am-favorites", []).filter((id) => byId(id)));
     setStamps(Math.min(STAMPS_GOAL, Math.max(0, load<number>("am-stamps", 0) || 0)));
     const last = load<Order | null>("am-last-order", null);
-    const lastItems = last?.items?.filter((i) => byId(i.id)) ?? [];
+    const lastItems = (last?.items?.filter((i) => byId(i.id)) ?? []).map((i) => ({ ...i, extras: [] }));
     setLastOrder(last && lastItems.length ? { ...last, items: lastItems } : null);
     hydratedRef.current = true;
   }, []);
@@ -147,7 +152,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     lastOrder,
     reorder: () => {
       if (!lastOrder?.items?.length) return;
-      addMany(lastOrder.items.map((i) => ({ id: i.id, size: i.size, extras: i.extras, qty: i.qty })));
+      addMany(lastOrder.items.map((i) => ({ id: i.id, size: i.size, extras: [], qty: i.qty })));
       showToast("اتضاف آخر طلب للسلة");
       setOpen(true);
     },
