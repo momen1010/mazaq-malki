@@ -6,20 +6,31 @@ export interface CartItem { key: string; id: string; size: string; extras: strin
 export interface Order {
   number: string; status: number; createdAt: number; total: number;
   summary: string; name: string; fulfill: string; demo?: boolean;
+  items?: CartItem[];
 }
+
+export const STAMPS_GOAL = 5;
 
 interface CartCtx {
   items: CartItem[]; count: number; subtotal: number;
+  /** رسوم التوصيل الفعلية بعد مكافأة الأختام */
   fee: number;
   open: boolean; setOpen: (o: boolean) => void;
   toast: string;
   add: (id: string, size?: string, extras?: string[], qty?: number) => void;
+  addMany: (list: { id: string; size?: string; extras?: string[]; qty?: number }[]) => void;
   setQty: (key: string, qty: number) => void;
   remove: (key: string) => void;
   clear: () => void;
-  saveOrder: (o: Order) => void;
+  saveOrder: (o: Order, rewardUsed?: boolean) => void;
   getOrder: (n: string) => Order | undefined;
   updateOrder: (n: string, status: number) => void;
+  favorites: string[];
+  toggleFavorite: (id: string) => void;
+  stamps: number;
+  rewardAvailable: boolean;
+  lastOrder: Order | null;
+  reorder: () => void;
 }
 const Ctx = createContext<CartCtx | null>(null);
 
@@ -28,25 +39,43 @@ function load<T>(key: string, fallback: T): T {
   catch { return fallback; }
 }
 
+function buildItem(id: string, size: string, extras: string[], qty: number): CartItem | null {
+  const p = byId(id); if (!p) return null;
+  const mult = p.perPiece ? 1 : (SIZES.find((s) => s.id === size)?.mult ?? 1);
+  const extrasTotal = extras.reduce((sum, e) => sum + (EXTRAS.find((x) => x.id === e)?.price ?? 0), 0);
+  const unit = Math.round(p.price * mult) + extrasTotal;
+  const key = `${id}|${size}|${[...extras].sort().join(",")}`;
+  return { key, id, size, extras, qty: Math.max(p.minQty ?? 1, qty), unit };
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [open, setOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [orders, setOrders] = useState<Record<string, Order>>({});
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [stamps, setStamps] = useState(0);
+  const [lastOrder, setLastOrder] = useState<Order | null>(null);
   const hydrated = useRef(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    // تنظيف سلة محفوظة قديمة: حذف أصناف لم تعد موجودة وفرض أقل كمية (الفينو ٥)
     setItems(load<CartItem[]>("am-cart", []).filter((i) => byId(i.id)).map((i) => {
       const prod = byId(i.id)!;
       return { ...i, qty: Math.max(prod.minQty ?? 1, i.qty), unit: prod.perPiece ? prod.price + i.extras.reduce((sum, e) => sum + (EXTRAS.find((x) => x.id === e)?.price ?? 0), 0) : i.unit };
     }));
     setOrders(load("am-orders", {}));
+    setFavorites(load<string[]>("am-favorites", []).filter((id) => byId(id)));
+    setStamps(Math.min(STAMPS_GOAL, Math.max(0, load<number>("am-stamps", 0) || 0)));
+    const last = load<Order | null>("am-last-order", null);
+    setLastOrder(last && last.items?.length ? last : null);
     hydrated.current = true;
   }, []);
   useEffect(() => { if (hydrated.current) localStorage.setItem("am-cart", JSON.stringify(items)); }, [items]);
   useEffect(() => { if (hydrated.current) localStorage.setItem("am-orders", JSON.stringify(orders)); }, [orders]);
+  useEffect(() => { if (hydrated.current) localStorage.setItem("am-favorites", JSON.stringify(favorites)); }, [favorites]);
+  useEffect(() => { if (hydrated.current) localStorage.setItem("am-stamps", JSON.stringify(stamps)); }, [stamps]);
+  useEffect(() => { if (hydrated.current) localStorage.setItem("am-last-order", JSON.stringify(lastOrder)); }, [lastOrder]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -54,27 +83,36 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     toastTimer.current = setTimeout(() => setToast(""), 2600);
   }, []);
 
+  const addMany = useCallback((list: { id: string; size?: string; extras?: string[]; qty?: number }[]) => {
+    const built = list
+      .map((l) => buildItem(l.id, l.size ?? "std", l.extras ?? [], l.qty ?? 1))
+      .filter((x): x is CartItem => x !== null);
+    if (!built.length) return;
+    setItems((prev) => {
+      const next = [...prev];
+      for (const item of built) {
+        const idx = next.findIndex((i) => i.key === item.key);
+        if (idx >= 0) next[idx] = { ...next[idx], qty: next[idx].qty + item.qty };
+        else next.push(item);
+      }
+      return next;
+    });
+  }, []);
+
   const add = useCallback((id: string, size = "std", extras: string[] = [], qty = 1) => {
     const p = byId(id); if (!p) return;
-    const mult = p.perPiece ? 1 : (SIZES.find((s) => s.id === size)?.mult ?? 1);
-    qty = Math.max(p.minQty ?? 1, qty);
-    const extrasTotal = extras.reduce((sum, e) => sum + (EXTRAS.find((x) => x.id === e)?.price ?? 0), 0);
-    const unit = Math.round(p.price * mult) + extrasTotal;
-    const key = `${id}|${size}|${[...extras].sort().join(",")}`;
-    setItems((prev) => {
-      const found = prev.find((i) => i.key === key);
-      if (found) return prev.map((i) => (i.key === key ? { ...i, qty: i.qty + qty } : i));
-      return [...prev, { key, id, size, extras, qty, unit }];
-    });
+    addMany([{ id, size, extras, qty }]);
     showToast(`اتضاف ${p.name} للسلة`);
-  }, [showToast]);
+  }, [addMany, showToast]);
+
+  const rewardAvailable = stamps >= STAMPS_GOAL;
 
   const value = useMemo<CartCtx>(() => ({
     items,
     count: items.reduce((s, i) => s + i.qty, 0),
     subtotal: items.reduce((s, i) => s + i.qty * i.unit, 0),
-    fee: DELIVERY_FEE,
-    open, setOpen, toast, add,
+    fee: rewardAvailable ? 0 : DELIVERY_FEE,
+    open, setOpen, toast, add, addMany,
     setQty: (key, qty) => setItems((prev) => prev.map((i) => {
       if (i.key !== key) return i;
       const min = byId(i.id)?.minQty ?? 1;
@@ -82,10 +120,29 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     })),
     remove: (key) => setItems((prev) => prev.filter((i) => i.key !== key)),
     clear: () => setItems([]),
-    saveOrder: (o) => setOrders((prev) => ({ ...prev, [o.number]: o })),
+    saveOrder: (o, rewardUsed = false) => {
+      setOrders((prev) => ({ ...prev, [o.number]: o }));
+      setLastOrder(o);
+      setStamps((prev) => (rewardUsed ? 0 : Math.min(STAMPS_GOAL, prev + 1)));
+    },
     getOrder: (n) => orders[n.trim().toUpperCase()],
     updateOrder: (n, status) => setOrders((prev) => prev[n] ? { ...prev, [n]: { ...prev[n], status } } : prev),
-  }), [items, open, toast, add, orders]);
+    favorites,
+    toggleFavorite: (id) => {
+      setFavorites((prev) => (prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id]));
+      const p = byId(id);
+      if (p) showToast(favorites.includes(id) ? `اتشال ${p.name} من المفضلة` : `اتضاف ${p.name} للمفضلة ❤`);
+    },
+    stamps,
+    rewardAvailable,
+    lastOrder,
+    reorder: () => {
+      if (!lastOrder?.items?.length) return;
+      addMany(lastOrder.items.map((i) => ({ id: i.id, size: i.size, extras: i.extras, qty: i.qty })));
+      showToast("اتضاف آخر طلب للسلة");
+      setOpen(true);
+    },
+  }), [items, open, toast, add, addMany, orders, favorites, stamps, rewardAvailable, lastOrder, showToast]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

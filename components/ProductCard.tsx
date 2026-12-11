@@ -6,15 +6,21 @@ import { useCart } from "@/lib/cart";
 import { asset } from "@/lib/asset";
 
 export default function ProductCard({ product }: { product: Product }) {
-  const { add } = useCart();
+  const { add, favorites, toggleFavorite } = useCart();
+  const fav = favorites.includes(product.id);
   return (
-    <article className="flex flex-col overflow-hidden rounded-[18px] border border-line bg-surface">
+    <article className="relative flex flex-col overflow-hidden rounded-[18px] border border-line bg-surface">
       <Link href={`/product/${product.id}`} className="relative block" aria-label={`عرض ${product.name}`}>
         <Image src={asset(product.img)} alt={product.name} width={800} height={600}
           sizes="(max-width: 560px) 50vw, (max-width: 1024px) 33vw, 280px"
           className="aspect-[4/3] w-full object-cover" />
         {product.tag && <span className="absolute start-2.5 top-2.5 rounded-full bg-deep px-3 py-0.5 text-xs font-bold text-[#FFF3D6]">{product.tag}</span>}
       </Link>
+      <button type="button" onClick={() => toggleFavorite(product.id)} aria-pressed={fav}
+        aria-label={fav ? `إزالة ${product.name} من المفضلة` : `إضافة ${product.name} إلى المفضلة`}
+        className={`absolute end-2.5 top-2.5 grid h-11 w-11 place-items-center rounded-full border text-xl shadow transition active:scale-90 ${fav ? "border-terra bg-terra text-white" : "border-line bg-surface/95 text-terra"}`}>
+        {fav ? "❤" : "♡"}
+      </button>
       <div className="flex flex-1 flex-col gap-1 p-3 sm:p-4">
         <h3 className="font-display text-lg leading-snug sm:text-xl">
           <Link href={`/product/${product.id}`}>{product.name}</Link>

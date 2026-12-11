@@ -17,6 +17,10 @@ export default function Footer() {
             <li><Link className="underline-offset-4 hover:underline" href="/menu">المنيو</Link></li>
             <li><Link className="underline-offset-4 hover:underline" href="/checkout">إتمام الطلب</Link></li>
             <li><Link className="underline-offset-4 hover:underline" href="/track">تتبع الطلب</Link></li>
+            <li><Link className="underline-offset-4 hover:underline" href="/fino-daily">طلب الفينو اليومي</Link></li>
+            <li><Link className="underline-offset-4 hover:underline" href="/cake-designer">صمّم تورتتك</Link></li>
+            <li><Link className="underline-offset-4 hover:underline" href="/gift-box">علبة الهدية الملكية</Link></li>
+            <li><Link className="underline-offset-4 hover:underline" href="/occasions">حجز المناسبات</Link></li>
           </ul>
         </nav>
         <nav aria-label="أقسام المنيو">

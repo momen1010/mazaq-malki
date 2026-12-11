@@ -3,19 +3,21 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import ProductCard from "./ProductCard";
 import { CATS, PRODUCTS } from "@/lib/data";
+import { useCart } from "@/lib/cart";
 
 type Sort = "popular" | "price-asc" | "price-desc" | "name";
 
 export default function MenuClient() {
   const initialCat = useSearchParams().get("cat") ?? "all";
-  const [cat, setCat] = useState(CATS.some((c) => c.id === initialCat) ? initialCat : "all");
+  const { favorites } = useCart();
+  const [cat, setCat] = useState(initialCat === "fav" || CATS.some((c) => c.id === initialCat) ? initialCat : "all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("popular");
 
   const results = useMemo(() => {
     const q = query.trim();
     const filtered = PRODUCTS.filter((p) =>
-      (cat === "all" || p.cat === cat) &&
+      (cat === "all" || (cat === "fav" ? favorites.includes(p.id) : p.cat === cat)) &&
       (!q || p.name.includes(q) || p.desc.includes(q) || p.ing.includes(q)));
     const sorted = [...filtered];
     if (sort === "price-asc") sorted.sort((a, b) => a.price - b.price);
@@ -23,7 +25,7 @@ export default function MenuClient() {
     else if (sort === "name") sorted.sort((a, b) => a.name.localeCompare(b.name, "ar"));
     else sorted.sort((a, b) => Number(b.best ?? false) - Number(a.best ?? false));
     return sorted;
-  }, [cat, query, sort]);
+  }, [cat, query, sort, favorites]);
 
   const chip = (active: boolean) =>
     `min-h-11 whitespace-nowrap rounded-full border px-4 font-semibold transition ${active ? "border-deep bg-deep text-[#FFF3D6]" : "border-line bg-surface hover:border-terra"}`;
@@ -51,6 +53,7 @@ export default function MenuClient() {
 
       <div className="mt-4 flex gap-2 overflow-x-auto pb-2" role="group" aria-label="تصفية حسب القسم">
         <button type="button" className={chip(cat === "all")} aria-pressed={cat === "all"} onClick={() => setCat("all")}>الكل</button>
+        <button type="button" className={chip(cat === "fav")} aria-pressed={cat === "fav"} onClick={() => setCat("fav")}>❤ المفضلة{favorites.length ? ` (${favorites.length.toLocaleString("ar-EG")})` : ""}</button>
         {CATS.map((c) => (
           <button key={c.id} type="button" className={chip(cat === c.id)} aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{c.name}</button>
         ))}
@@ -63,7 +66,7 @@ export default function MenuClient() {
       {results.length === 0 ? (
         <div className="rounded-[18px] border border-line bg-surface px-6 py-14 text-center">
           <p className="font-display text-2xl">ملقيناش الصنف ده</p>
-          <p className="mt-2 text-muted">جرّب كلمة تانية أو شوف المنيو كله.</p>
+          <p className="mt-2 text-muted">جرّب كلمة تانية أو شوف المنيو كله. ولو بتدوّر على المفضلة، دوس القلب على أي صنف يعجبك.</p>
           <button type="button" onClick={() => { setQuery(""); setCat("all"); }}
             className="mt-5 min-h-11 rounded-full bg-deep px-6 font-bold text-[#FFF3D6]">عرض كل الأصناف</button>
         </div>

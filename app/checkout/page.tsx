@@ -8,7 +8,7 @@ const inputCls = "min-h-12 w-full rounded-xl border border-line bg-surface px-4"
 const labelCls = "mb-1.5 block font-semibold";
 
 export default function CheckoutPage() {
-  const { items, subtotal, fee, clear, saveOrder } = useCart();
+  const { items, subtotal, fee, clear, saveOrder, stamps, rewardAvailable } = useCart();
   const [name, setName] = useState("");
   const [mobile, setMobile] = useState("");
   const [address, setAddress] = useState("");
@@ -17,10 +17,12 @@ export default function CheckoutPage() {
   const [pay, setPay] = useState<"cash" | "vodafone" | "instapay">("cash");
   const [phoneCopied, setPhoneCopied] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [done, setDone] = useState<{ order: Order; whatsapp: string; text: string } | null>(null);
+  const [done, setDone] = useState<{ order: Order; whatsapp: string; text: string; rewardUsed: boolean; stampsAfter: number } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const total = subtotal + (fulfill === "delivery" ? fee : 0);
+  const rewardUsed = fulfill === "delivery" && rewardAvailable;
+  const deliveryFee = fulfill === "delivery" ? fee : 0;
+  const total = subtotal + deliveryFee;
   const lines = useMemo(() => items.map((i) => {
     const p = byId(i.id);
     const sizeName = SIZES.find((s) => s.id === i.size)?.name ?? "";
@@ -50,16 +52,17 @@ export default function CheckoutPage() {
       "الأصناف:",
       ...lines.map((l) => `- ${l.label} = ${money(l.unit * l.qty)}`),
       `المجموع الفرعي: ${money(subtotal)}`,
-      ...(fulfill === "delivery" ? [`رسوم التوصيل: ${money(fee)}`] : []),
+      ...(fulfill === "delivery" ? [rewardUsed ? "رسوم التوصيل: مجاني (مكافأة نقاط المذاق الملكي 👑)" : `رسوم التوصيل: ${money(fee)}`] : []),
       `الإجمالي: ${money(total)}`,
     ].join("\n");
     const order: Order = {
       number, status: 0, createdAt: Date.now(), total,
       summary: lines.map((l) => l.label).join("، "),
       name: name.trim(), fulfill,
+      items: items.map((i) => ({ ...i })),
     };
-    saveOrder(order);
-    setDone({ order, text, whatsapp: `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}` });
+    saveOrder(order, rewardUsed);
+    setDone({ order, rewardUsed, stampsAfter: rewardUsed ? 0 : Math.min(5, stamps + 1), text, whatsapp: `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}` });
     clear();
   }
 
@@ -71,6 +74,13 @@ export default function CheckoutPage() {
         <p className="mt-3 text-lg">رقم الطلب <b dir="ltr" className="text-deep dark:text-sand">{done.order.number}</b> — الإجمالي {money(done.order.total)}</p>
         <p className="mx-auto mt-3 max-w-xl rounded-2xl border border-line bg-surface p-4 text-muted">
           خطوة أخيرة: ابعت الطلب واتساب من الزر اللي تحت عشان يوصل للفرن على طول، وتابع حالته برقم الطلب. لو اخترت فودافون كاش أو إنستا باي، حوّل الإجمالي على الرقم اللي في رسالة الطلب.
+        </p>
+        <p className="mx-auto mt-4 max-w-xl rounded-2xl border border-terra bg-cream p-4 font-semibold text-[#6B3A2A]">
+          {done.rewardUsed
+            ? "👑 استخدمت مكافأة نقاط المذاق الملكي والتوصيل كان مجانًا. بطاقة أختامك بدأت من جديد."
+            : done.stampsAfter >= 5
+              ? "👑 كملت ٥ أختام في نقاط المذاق الملكي! التوصيل مجانًا في طلبك الجاي داخل مغاغة."
+              : `👑 اتضاف ختم لبطاقة نقاط المذاق الملكي — بقى عندك ${done.stampsAfter.toLocaleString("ar-EG")} من ٥ أختام.`}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <a href={done.whatsapp} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center rounded-full bg-[#4C6B2F] px-7 font-bold text-white">إرسال الطلب واتساب</a>
@@ -131,7 +141,7 @@ export default function CheckoutPage() {
             </div>
             {fulfill === "delivery" ? (
               <div className="mt-4">
-                <p className="rounded-xl bg-cream px-4 py-3 font-semibold text-[#6B3A2A]">التوصيل داخل {DELIVERY_CITY} فقط، برسوم ثابتة {money(fee)} وبدون حد أدنى للطلب.</p>
+                <p className="rounded-xl bg-cream px-4 py-3 font-semibold text-[#6B3A2A]">{rewardAvailable ? "🎉 مكافأة أختامك جاهزة: التوصيل مجانًا في الطلب ده داخل مغاغة." : `التوصيل داخل ${DELIVERY_CITY} فقط، برسوم ثابتة ${money(fee)} وبدون حد أدنى للطلب.`}</p>
                 <div className="mt-4">
                   <label htmlFor="co-address" className={labelCls}>عنوانك بالتفصيل في {DELIVERY_CITY} *</label>
                   <textarea id="co-address" className={`${inputCls} min-h-24 py-3`} value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" required
@@ -185,7 +195,7 @@ export default function CheckoutPage() {
           </ul>
           <dl className="mt-4 space-y-1.5 border-t border-line pt-4 text-sm">
             <div className="flex justify-between"><dt>المجموع الفرعي</dt><dd>{money(subtotal)}</dd></div>
-            <div className="flex justify-between"><dt>رسوم التوصيل داخل مغاغة</dt><dd>{fulfill === "delivery" ? money(fee) : "بدون رسوم"}</dd></div>
+            <div className="flex justify-between"><dt>رسوم التوصيل داخل مغاغة</dt><dd>{fulfill === "delivery" ? (fee === 0 ? "مجاني 👑" : money(fee)) : "بدون رسوم"}</dd></div>
             <div className="flex justify-between text-lg font-bold"><dt>الإجمالي</dt><dd>{money(total)}</dd></div>
           </dl>
           <button type="submit" className="mt-5 min-h-12 w-full rounded-full bg-deep font-bold text-[#FFF3D6] active:scale-[.98]">

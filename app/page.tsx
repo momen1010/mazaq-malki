@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import BakeSchedule from "@/components/BakeSchedule";
 import ProductCard from "@/components/ProductCard";
+import ServicesSection from "@/components/ServicesSection";
+import HomeExtras from "@/components/HomeExtras";
 import { CATS, PRODUCTS, REVIEWS } from "@/lib/data";
 import { asset } from "@/lib/asset";
 
@@ -60,6 +62,10 @@ export default function HomePage() {
           {best.map((p) => <ProductCard key={p.id} product={p} />)}
         </div>
       </section>
+
+      <ServicesSection />
+
+      <HomeExtras />
 
       <section className="mx-auto w-[min(1180px,100%-32px)] pb-14" aria-labelledby="cats-title">
         <div className="mb-6">

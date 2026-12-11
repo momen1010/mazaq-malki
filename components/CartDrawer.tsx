@@ -3,11 +3,25 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect } from "react";
 import { byId, DELIVERY_CITY, EXTRAS, money, SIZES } from "@/lib/data";
+
+const COMPLEMENTS: Record<string, string[]> = {
+  feteer: ["honey-bee", "cheese"],
+  fino: ["cheese", "croissant"],
+  kunafa: ["mixed-nuts", "honey-nuts"],
+  baqsamat: ["honey-bee", "menin-agwa"],
+  "menin-agwa": ["baqsamat", "honey-bee"],
+  torte: ["gateaux-choco", "gateaux-fruit"],
+  croissant: ["honey-bee", "fino"],
+  basbousa: ["mixed-nuts", "ommali"],
+};
 import { useCart } from "@/lib/cart";
 import { asset } from "@/lib/asset";
 
 export default function CartDrawer() {
-  const { items, subtotal, open, setOpen, setQty, remove, fee, toast } = useCart();
+  const { items, subtotal, open, setOpen, setQty, remove, fee, toast, add, rewardAvailable } = useCart();
+  const inCart = new Set(items.map((i) => i.id));
+  const suggestions = [...new Set(items.flatMap((i) => COMPLEMENTS[i.id] ?? []))]
+    .filter((id) => !inCart.has(id)).slice(0, 3).map(byId).filter((x) => x !== undefined);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
@@ -62,13 +76,33 @@ export default function CartDrawer() {
                   })}
                 </ul>
               )}
+              {items.length > 0 && suggestions.length > 0 && (
+                <div className="mt-5 rounded-2xl border border-dashed border-terra bg-cream/60 p-3">
+                  <p className="font-display text-lg text-deep">✨ كمّل طلبك</p>
+                  <p className="text-xs text-muted">أصناف بتليق على اللي في سلتك.</p>
+                  <ul className="mt-3 space-y-2">
+                    {suggestions.map((p) => (
+                      <li key={p.id} className="flex items-center gap-3 rounded-xl bg-surface p-2">
+                        <Image src={asset(p.img)} alt="" width={120} height={90} className="h-11 w-14 flex-none rounded-lg object-cover" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-bold">{p.name}</p>
+                          <p className="text-xs text-muted">{money(p.price)}{p.perPiece ? " للقطعة" : ""}</p>
+                        </div>
+                        <button type="button" onClick={() => add(p.id, "std", [], p.minQty ?? 1)}
+                          aria-label={`إضافة ${p.name} إلى السلة`}
+                          className="min-h-10 flex-none rounded-full bg-terra px-4 text-sm font-bold text-[#FFF7E8] active:scale-95">إضافة +</button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
             {items.length > 0 && (
               <div className="space-y-3 border-t border-line p-4">
-                <p className="rounded-xl bg-cream px-3 py-2 text-sm font-semibold text-[#6B3A2A]">التوصيل داخل {DELIVERY_CITY} برسوم ثابتة {money(fee)}، وبدون حد أدنى للطلب — أي طلب يوصل.</p>
+                <p className="rounded-xl bg-cream px-3 py-2 text-sm font-semibold text-[#6B3A2A]">{rewardAvailable ? "🎉 مكافأة أختامك جاهزة: التوصيل مجانًا في الطلب ده داخل مغاغة." : `التوصيل داخل ${DELIVERY_CITY} برسوم ثابتة ${money(fee)}، وبدون حد أدنى للطلب — أي طلب يوصل.`}</p>
                 <dl className="space-y-1 text-sm">
                   <div className="flex justify-between"><dt>المجموع الفرعي</dt><dd>{money(subtotal)}</dd></div>
-                  <div className="flex justify-between"><dt>رسوم التوصيل داخل مغاغة</dt><dd>{money(fee)}</dd></div>
+                  <div className="flex justify-between"><dt>رسوم التوصيل داخل مغاغة</dt><dd>{fee === 0 ? "مجاني 👑" : money(fee)}</dd></div>
                   <div className="flex justify-between text-base font-bold"><dt>الإجمالي</dt><dd>{money(subtotal + fee)}</dd></div>
                 </dl>
                 <Link href="/checkout" onClick={() => setOpen(false)}

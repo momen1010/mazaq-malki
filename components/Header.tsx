@@ -7,6 +7,7 @@ import Logo from "./Logo";
 const LINKS = [
   { href: "/", label: "الرئيسية" },
   { href: "/menu", label: "المنيو" },
+  { href: "/#services", label: "خدمات ملكية" },
   { href: "/track", label: "تتبع الطلب" },
 ];
 
@@ -27,7 +28,7 @@ export default function Header() {
         </button>
         <nav className="order-3 flex w-full justify-around border-t border-line pt-1 sm:order-2 sm:ms-auto sm:w-auto sm:justify-start sm:gap-1 sm:border-0 sm:pt-0" aria-label="التنقل الرئيسي">
           {LINKS.map((l) => {
-            const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
+            const active = l.href === "/" ? pathname === "/" : l.href.startsWith("/#") ? false : pathname.startsWith(l.href);
             return (
               <Link key={l.href} href={l.href} aria-current={active ? "page" : undefined}
                 className={`flex min-h-11 items-center whitespace-nowrap rounded-full px-3 font-semibold sm:px-4 ${active ? "bg-sand text-[#5A3226]" : ""}`}>
