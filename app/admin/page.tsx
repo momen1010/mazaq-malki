@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CATS, PRODUCTS, money } from "@/lib/data";
 import {
-  OWNER_EMAIL, STATUS_LABEL, STATUS_NEXT, normalizeStatus, saveProductOverride, setOrderStatus,
-  signInWithGoogle, signOutAdmin, watchAuth, watchOrders, watchProductOverrides,
+  OWNER_EMAIL, STATUS_LABEL, STATUS_NEXT, createOwnerAccount, normalizeStatus, refreshVerification,
+  resendVerification, saveProductOverride, sendResetLink, setOrderStatus, signInWithEmail, signInWithGoogle,
+  signOutAdmin, watchAuth, watchOrders, watchProductOverrides,
   type AdminOrder, type OrderStatus, type ProductOverride,
 } from "@/lib/admin";
 import AdminHeader from "@/components/admin/AdminHeader";
@@ -31,7 +32,7 @@ const timeOf = (o: AdminOrder) => {
 };
 
 export default function AdminPage() {
-  const [user, setUser] = useState<{ email: string | null } | null | "loading">("loading");
+  const [user, setUser] = useState<{ email: string | null; verified: boolean } | null | "loading">("loading");
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [overrides, setOverrides] = useState<Record<string, ProductOverride>>({});
   const [error, setError] = useState<string | null>(null);
@@ -41,15 +42,22 @@ export default function AdminPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [q, setQ] = useState("");
 
-  useEffect(() => watchAuth((u) => setUser(u ? { email: u.email } : null)), []);
-  const allowed = user && user !== "loading" && user.email?.toLowerCase() === OWNER_EMAIL;
+  const [mode, setMode] = useState<"google" | "email">("google");
+  const [email, setEmail] = useState(OWNER_EMAIL);
+  const [password, setPassword] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
+  const [sending, setSending] = useState<string | null>(null);
+
+  useEffect(() => watchAuth((u) => setUser(u ? { email: u.email, verified: !!u.emailVerified } : null)), []);
+  const allowed = !!user && user !== "loading" && user.email?.toLowerCase() === OWNER_EMAIL;
+  const verified = !!user && user !== "loading" && user.verified;
 
   useEffect(() => {
-    if (!allowed) return;
+    if (!allowed || !verified) return;
     const stopOrders = watchOrders(setOrders, (e) => setError(String((e as Error)?.message ?? e)));
     const stopProducts = watchProductOverrides(setOverrides, () => {});
     return () => { stopOrders(); stopProducts(); };
-  }, [allowed]);
+  }, [allowed, verified]);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: orders.length, new: 0, preparing: 0, out: 0, done: 0 };
@@ -92,20 +100,61 @@ export default function AdminPage() {
     return <main data-admin className="ad-shell"><p className="ad-small">جارٍ التحميل…</p></main>;
   }
 
-  if (!user) {
-    return (
-      <main data-admin className="ad-shell" style={{ display: "grid", placeItems: "center", minHeight: "70vh" }}>
-        <Card>
-          <h1 className="ad-h1">لوحة تحكم المذاق الملكي</h1>
-          <p className="ad-small" style={{ marginTop: "8px" }}>الدخول مخصص لصاحب الفرع فقط.</p>
+  const signInBox = (
+    <main data-admin className="ad-shell" style={{ display: "grid", placeItems: "center", minHeight: "70vh" }}>
+      <Card>
+        <h1 className="ad-h1">لوحة تحكم المذاق الملكي</h1>
+        <p className="ad-small" style={{ marginTop: "8px" }}>الدخول مخصص لصاحب الفرع فقط.</p>
+
+        <div className="ad-tabs" style={{ marginTop: "14px" }}>
+          <button type="button" className={`ad-tab${mode === "google" ? " ad-tab--on" : ""}`} aria-pressed={mode === "google"} onClick={() => { setMode("google"); setNotice(null); }}>Google</button>
+          <button type="button" className={`ad-tab${mode === "email" ? " ad-tab--on" : ""}`} aria-pressed={mode === "email"} onClick={() => { setMode("email"); setNotice(null); }}>إيميل وباسورد</button>
+        </div>
+
+        {mode === "google" ? (
           <div style={{ marginTop: "16px" }}>
             <Button block onClick={() => signInWithGoogle().catch((e) => setError(String(e?.message ?? e)))}>الدخول بحساب Google</Button>
           </div>
-          {error ? <p className="ad-error" style={{ marginTop: "12px" }}>{error}</p> : null}
-          <p className="ad-meta" style={{ marginTop: "12px" }}><Link href="/">رجوع للموقع</Link></p>
-        </Card>
-      </main>
-    );
+        ) : (
+          <div style={{ marginTop: "16px", display: "grid", gap: "10px" }}>
+            <Field label="الإيميل"><Input type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></Field>
+            <Field label="الباسورد"><Input type="password" dir="ltr" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></Field>
+            <Button block disabled={sending === "in"}
+              onClick={async () => {
+                setError(null); setNotice(null); setSending("in");
+                try { await signInWithEmail(email, password); }
+                catch (e) { setError(String((e as Error)?.message ?? e)); }
+                finally { setSending(null); }
+              }}>دخول</Button>
+            <Button variant="secondary" block disabled={sending === "new"}
+              onClick={async () => {
+                setError(null); setNotice(null); setSending("new");
+                try {
+                  if (email.trim().toLowerCase() !== OWNER_EMAIL) throw new Error("الإيميل ده مش إيميل صاحب الفرع.");
+                  await createOwnerAccount(email, password);
+                  setNotice("اتعمل الحساب وبعتنا رسالة تأكيد على إيميلك. افتح الرسالة واضغط اللينك، وبعدها ارجع هنا.");
+                } catch (e) { setError(String((e as Error)?.message ?? e)); }
+                finally { setSending(null); }
+              }}>أول مرة: إنشاء الحساب</Button>
+            <Button variant="ghost" block disabled={sending === "reset"}
+              onClick={async () => {
+                setError(null); setNotice(null); setSending("reset");
+                try { await sendResetLink(email); setNotice("بعتنا لينك تغيير الباسورد على إيميلك."); }
+                catch (e) { setError(String((e as Error)?.message ?? e)); }
+                finally { setSending(null); }
+              }}>نسيت الباسورد؟</Button>
+          </div>
+        )}
+
+        {notice ? <p className="ad-small" style={{ marginTop: "12px", fontWeight: 700 }}>{notice}</p> : null}
+        {error ? <p className="ad-error" style={{ marginTop: "12px" }}>{error}</p> : null}
+        <p className="ad-meta" style={{ marginTop: "12px" }}><Link href="/">رجوع للموقع</Link></p>
+      </Card>
+    </main>
+  );
+
+  if (!user) {
+    return signInBox;
   }
 
   if (!allowed) {
@@ -115,6 +164,42 @@ export default function AdminPage() {
           <h1 className="ad-h2">الحساب ده مش مسموح له</h1>
           <p className="ad-small" style={{ marginTop: "8px" }}>سجّل خروج وادخل بحساب صاحب الفرع.</p>
           <div style={{ marginTop: "16px" }}><Button variant="secondary" block onClick={() => signOutAdmin()}>تسجيل الخروج</Button></div>
+        </Card>
+      </main>
+    );
+  }
+
+  if (!verified) {
+    return (
+      <main data-admin className="ad-shell" style={{ display: "grid", placeItems: "center", minHeight: "70vh" }}>
+        <Card>
+          <h1 className="ad-h2">اتأكد من إيميلك الأول</h1>
+          <p className="ad-small" style={{ marginTop: "8px" }}>
+            بعتنا رسالة تأكيد على <b className="ad-ltr">{user.email}</b>. افتح الرسالة واضغط اللينك، وبعدها اضغط «تحققت».
+          </p>
+          <p className="ad-meta" style={{ marginTop: "8px" }}>لو ملقيتش الرسالة، بص في الـ Spam أو ابعت تاني.</p>
+          <div style={{ marginTop: "16px", display: "grid", gap: "8px" }}>
+            <Button block disabled={sending === "check"}
+              onClick={async () => {
+                setError(null); setSending("check");
+                try {
+                  const st = await refreshVerification();
+                  setUser(st.email ? { email: st.email, verified: st.verified } : null);
+                  if (!st.verified) setNotice("لسه مش متأكد. افتح اللينك اللي في الرسالة وبعدها جرّب تاني.");
+                } catch (e) { setError(String((e as Error)?.message ?? e)); }
+                finally { setSending(null); }
+              }}>تحققت — حدّث الحالة</Button>
+            <Button variant="secondary" block disabled={sending === "resend"}
+              onClick={async () => {
+                setError(null); setSending("resend");
+                try { await resendVerification(); setNotice("بعتنا رسالة تأكيد تانية."); }
+                catch (e) { setError(String((e as Error)?.message ?? e)); }
+                finally { setSending(null); }
+              }}>ابعت رسالة التأكيد تاني</Button>
+            <Button variant="ghost" block onClick={() => signOutAdmin()}>تسجيل الخروج</Button>
+          </div>
+          {notice ? <p className="ad-small" style={{ marginTop: "12px", fontWeight: 700 }}>{notice}</p> : null}
+          {error ? <p className="ad-error" style={{ marginTop: "12px" }}>{error}</p> : null}
         </Card>
       </main>
     );
@@ -161,7 +246,7 @@ export default function AdminPage() {
 
       {tab === "products" && (
         <section className="ad-stack">
-          <p className="ad-note">الأسعار والأسماء بتتحفظ في Firestore. منيو الموقع بيقرا من ملف البيانات نفسه، فالتعديل هنا محفوظ لكن مش ظاهر للعملاء لحد ما نربطه.</p>
+          <p className="ad-note">الأسعار والأسماء والتوفر بيتحفظوا في Firestore، ومنيو الموقع بيقرا منهم على طول. أي تعديل هنا هيظهر للعميل بعد لحظة.</p>
           <div className="ad-tabs">{CATS.map((c) => <span key={c.id} className="ad-tab" aria-hidden="true">{c.name}</span>)}</div>
           {PRODUCTS.map((p) => {
             const ov = overrides[p.id] ?? {};

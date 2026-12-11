@@ -1,10 +1,12 @@
 "use client";
 
-import { getApp, getApps, initializeApp } from "firebase/app";
 import {
   GoogleAuthProvider,
-  getAuth,
+  createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
   type User,
@@ -12,7 +14,6 @@ import {
 import {
   collection,
   doc,
-  getFirestore,
   limit,
   onSnapshot,
   orderBy,
@@ -21,20 +22,9 @@ import {
   setDoc,
   updateDoc,
 } from "firebase/firestore";
+import { auth, db } from "./firebase";
 
-/** نفس إعدادات الموقع، والمصادقة بتستخدم نفس تطبيق Firebase. */
-const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyCr6vl7DWApztJ1rz5MYvgzOInFiOYT5L8",
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "al-mazaq-al-malaki.firebaseapp.com",
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "al-mazaq-al-malaki",
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "al-mazaq-al-malaki.firebasestorage.app",
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "843071781435",
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:843071781435:web:2de601fb91fdd557eaba1e",
-};
-
-const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-export const db = getFirestore(app);
+export { auth, db };
 
 /** الحساب الوحيد المسموح له بالدخول للوحة التحكم. */
 export const OWNER_EMAIL = "memo70931@gmail.com";
@@ -83,6 +73,35 @@ export function normalizeStatus(s: unknown): OrderStatus {
 export const signInWithGoogle = () => signInWithPopup(auth, new GoogleAuthProvider());
 export const signOutAdmin = () => signOut(auth);
 export const watchAuth = (cb: (u: User | null) => void) => onAuthStateChanged(auth, cb);
+
+/* ===== الدخول بالإيميل والباسورد (لصاحب الفرع بس) ===== */
+
+export const signInWithEmail = (email: string, password: string) =>
+  signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+
+/** أول مرة: بنعمل الحساب وبنبعت رسالة تأكيد على الإيميل. */
+export async function createOwnerAccount(email: string, password: string) {
+  const cred = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+  await sendEmailVerification(cred.user);
+  return cred.user;
+}
+
+export const sendResetLink = (email: string) =>
+  sendPasswordResetEmail(auth, email.trim().toLowerCase());
+
+export async function resendVerification() {
+  const u = auth.currentUser;
+  if (!u) throw new Error("مفيش حساب مسجّل دخول");
+  await sendEmailVerification(u);
+}
+
+/** بعد ما يدوس على لينك التأكيد في الإيميل: بنقرا حالة الحساب من جديد. */
+export async function refreshVerification(): Promise<{ email: string | null; verified: boolean }> {
+  const u = auth.currentUser;
+  if (!u) return { email: null, verified: false };
+  await u.reload();
+  return { email: auth.currentUser?.email ?? u.email, verified: !!auth.currentUser?.emailVerified };
+}
 
 /** الطلبات الحية من Firestore، مرتبة بالأحدث. */
 export function watchOrders(cb: (orders: AdminOrder[]) => void, onError: (e: unknown) => void) {

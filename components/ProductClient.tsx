@@ -3,9 +3,13 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { EXTRAS, money, SIZES, type Product } from "@/lib/data";
 import { useCart } from "@/lib/cart";
+import { useCatalog } from "@/lib/catalog";
 
-export default function ProductClient({ product }: { product: Product }) {
+export default function ProductClient({ product: base }: { product: Product }) {
   const { add, setOpen } = useCart();
+  const { byId, soldOut } = useCatalog();
+  const product = byId(base.id) ?? base;
+  const out = soldOut(base.id);
   const [size, setSize] = useState("std");
   const [extras, setExtras] = useState<string[]>([]);
   const minQty = product.minQty ?? 1;
@@ -92,12 +96,17 @@ export default function ProductClient({ product }: { product: Product }) {
         <p className="ms-auto text-lg">الإجمالي <b className="text-2xl text-deep dark:text-sand">{money(unit * qty)}</b></p>
       </div>
 
+      {out ? (
+        <p className="rounded-2xl border border-line bg-surface px-4 py-3 font-bold text-muted">
+          الصنف ده خلص النهاردة. جرّب صنف تاني من نفس القسم أو كلّمنا على واتساب.
+        </p>
+      ) : null}
       <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={() => add(product.id, size, extras, qty)}
-          className="min-h-12 flex-1 rounded-full bg-deep px-7 font-bold text-[#FFF3D6] active:scale-[.98] sm:flex-none">
+        <button type="button" disabled={out} onClick={() => add(product.id, size, extras, qty)}
+          className="min-h-12 flex-1 rounded-full bg-deep px-7 font-bold text-[#FFF3D6] active:scale-[.98] disabled:opacity-50 sm:flex-none">
           {product.id === "fino" ? "إضافة للسلة — مرة واحدة" : "إضافة للسلة"}
         </button>
-        <button type="button" onClick={() => { add(product.id, size, extras, qty); setOpen(true); }}
+        <button type="button" disabled={out} onClick={() => { add(product.id, size, extras, qty); setOpen(true); }}
           className="min-h-12 flex-1 rounded-full border-2 border-brown px-7 font-bold text-deep dark:text-sand sm:flex-none">
           اطلب دلوقتي
         </button>

@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import ProductCard from "./ProductCard";
-import { CATS, PRODUCTS } from "@/lib/data";
+import { useCatalog } from "@/lib/catalog";
 import { useCart } from "@/lib/cart";
 
 type Sort = "popular" | "price-asc" | "price-desc" | "name";
@@ -10,13 +10,14 @@ type Sort = "popular" | "price-asc" | "price-desc" | "name";
 export default function MenuClient() {
   const initialCat = useSearchParams().get("cat") ?? "all";
   const { favorites } = useCart();
-  const [cat, setCat] = useState(initialCat === "fav" || CATS.some((c) => c.id === initialCat) ? initialCat : "all");
+  const { products, cats } = useCatalog();
+  const [cat, setCat] = useState(initialCat === "fav" || cats.some((c) => c.id === initialCat) ? initialCat : "all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("popular");
 
   const results = useMemo(() => {
     const q = query.trim();
-    const filtered = PRODUCTS.filter((p) =>
+    const filtered = products.filter((p) =>
       (cat === "all" || (cat === "fav" ? favorites.includes(p.id) : p.cat === cat)) &&
       (!q || p.name.includes(q) || p.desc.includes(q) || p.ing.includes(q)));
     const sorted = [...filtered];
@@ -25,7 +26,7 @@ export default function MenuClient() {
     else if (sort === "name") sorted.sort((a, b) => a.name.localeCompare(b.name, "ar"));
     else sorted.sort((a, b) => Number(b.best ?? false) - Number(a.best ?? false));
     return sorted;
-  }, [cat, query, sort, favorites]);
+  }, [cat, query, sort, favorites, products]);
 
   const chip = (active: boolean) =>
     `min-h-11 whitespace-nowrap rounded-full border px-4 font-semibold transition ${active ? "border-deep bg-deep text-[#FFF3D6]" : "border-line bg-surface hover:border-terra"}`;
@@ -54,7 +55,7 @@ export default function MenuClient() {
       <div className="mt-4 flex gap-2 overflow-x-auto pb-2" role="group" aria-label="تصفية حسب القسم">
         <button type="button" className={chip(cat === "all")} aria-pressed={cat === "all"} onClick={() => setCat("all")}>الكل</button>
         <button type="button" className={chip(cat === "fav")} aria-pressed={cat === "fav"} onClick={() => setCat("fav")}>❤ المفضلة{favorites.length ? ` (${favorites.length.toLocaleString("ar-EG")})` : ""}</button>
-        {CATS.map((c) => (
+        {cats.map((c) => (
           <button key={c.id} type="button" className={chip(cat === c.id)} aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{c.name}</button>
         ))}
       </div>

@@ -20,9 +20,15 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // تعديلات المنتجات من لوحة التحكم: صاحب الفرع فقط.
+    // المنيو والأقسام: أي حد يقرا (الموقع بيحتاجها)، والتعديل لصاحب الفرع بس.
     match /products/{productId} {
-      allow read, write: if isOwner();
+      allow read: if true;
+      allow write: if isOwner();
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isOwner();
     }
 
     match /{document=**} {

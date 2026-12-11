@@ -1,6 +1,8 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { byId, DELIVERY_FEE, EXTRAS, SIZES } from "./data";
+import { DELIVERY_FEE, EXTRAS, SIZES } from "./data";
+import { liveProduct } from "./catalog";
+const byId = liveProduct;
 
 export interface CartItem { key: string; id: string; size: string; extras: string[]; qty: number; unit: number }
 export interface Order {
@@ -42,7 +44,7 @@ function load<T>(key: string, fallback: T): T {
 }
 
 function buildItem(id: string, size: string, extras: string[], qty: number): CartItem | null {
-  const p = byId(id); if (!p) return null;
+  const p = liveProduct(id); if (!p) return null;
   const mult = p.perPiece ? 1 : (SIZES.find((s) => s.id === size)?.mult ?? 1);
   const extrasTotal = extras.reduce((sum, e) => sum + (EXTRAS.find((x) => x.id === e)?.price ?? 0), 0);
   const unit = Math.round(p.price * mult) + extrasTotal;
