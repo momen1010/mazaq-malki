@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
 import { CartProvider } from "@/lib/cart";
 import { CatalogProvider } from "@/lib/catalog";
+import ChromeGate from "@/components/ChromeGate";
 
 const ruqaa = Aref_Ruqaa({ subsets: ["arabic"], weight: ["400", "700"], variable: "--font-ruqaa", display: "swap" });
 const plex = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500", "600", "700"], variable: "--font-plex", display: "swap" });
@@ -46,10 +47,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <CatalogProvider>
         <CartProvider>
-          <Header />
+          <ChromeGate><Header /></ChromeGate>
           <main>{children}</main>
-          <Footer />
-          <CartDrawer />
+          <ChromeGate><Footer /><CartDrawer /></ChromeGate>
         </CartProvider>
         </CatalogProvider>
       </body>
