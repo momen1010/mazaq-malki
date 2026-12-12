@@ -24,6 +24,7 @@ export default function CheckoutPage() {
   const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveUncertain, setSaveUncertain] = useState(false);
   const [pending, setPending] = useState<{ payload: NewOrder; text: string; rewardUsed: boolean } | null>(null);
 
   const rewardUsed = fulfill === "delivery" && rewardAvailable;
@@ -55,11 +56,13 @@ export default function CheckoutPage() {
   async function persist(payload: NewOrder, text: string, attempt: number) {
     setSaving(true);
     setSaveError(null);
+    setSaveUncertain(false);
     const res = await recordOrder(payload, attempt);
     setSaving(false);
     if (!res.ok) {
       setPending({ payload, text, rewardUsed });
       setSaveError(res.error);
+      setSaveUncertain(res.uncertain);
       return;
     }
     const order: Order = {
@@ -99,7 +102,7 @@ export default function CheckoutPage() {
       return;
     }
 
-    const number = `AM-${Math.floor(100000 + Math.random() * 900000)}`;
+    const number = `AM-${Math.floor(10000000 + Math.random() * 89999999)}`;
     const timeLabel = time === "asap" ? "في أقرب وقت" : time;
     const text = [
       `طلب جديد من موقع المذاق الملكي`,
@@ -255,12 +258,18 @@ export default function CheckoutPage() {
           </dl>
           {saveError ? (
             <div className="mt-5 rounded-2xl border border-[#B4553F] bg-[#FBEDE8] p-4 text-[#7A2F1D]">
-              <p className="font-bold">الطلب مأوصلش للسيرفر</p>
-              <p className="mt-1 text-sm leading-6">{saveError}. سلة الطلب زي ما هي — جرّب تاني، أو ابعت الطلب واتساب من الزر اللي تحت.</p>
+              <p className="font-bold">{saveUncertain ? "مش متأكدين إن الطلب وصل" : "الطلب مأوصلش للسيرفر"}</p>
+              <p className="mt-1 text-sm leading-6">
+                {saveUncertain
+                  ? `${saveError}. سلة الطلب زي ما هي. الأضمن إنك تبعت الطلب واتساب من الزر اللي تحت — أو جرّب تاني مرة واحدة بس.`
+                  : `${saveError}. سلة الطلب زي ما هي — جرّب تاني، أو ابعت الطلب واتساب من الزر اللي تحت.`}
+              </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <button type="submit" disabled={saving} className="min-h-11 rounded-full bg-deep px-5 font-bold text-[#FFF3D6] disabled:opacity-60">
-                  {saving ? "بنحاول تاني…" : "جرّب تاني"}
-                </button>
+                {saveUncertain ? null : (
+                  <button type="submit" disabled={saving} className="min-h-11 rounded-full bg-deep px-5 font-bold text-[#FFF3D6] disabled:opacity-60">
+                    {saving ? "بنحاول تاني…" : "جرّب تاني"}
+                  </button>
+                )}
                 {pending ? (
                   <a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(pending.text)}`} target="_blank" rel="noreferrer"
                      className="inline-flex min-h-11 items-center rounded-full border-2 border-[#4C6B2F] px-5 font-bold text-[#4C6B2F]">
@@ -284,7 +293,7 @@ export default function CheckoutPage() {
               <b className="text-lg text-deep dark:text-sand">{money(total)}</b>
             </div>
             <button type="submit" disabled={saving} className="min-h-[52px] min-w-0 flex-1 rounded-full bg-deep px-4 text-base font-bold text-[#FFF3D6] active:scale-[.98] disabled:opacity-60">
-              {saving ? "بنسجّل الطلب…" : saveError ? "جرّب تاني" : "تأكيد الطلب وإرساله واتساب"}
+              {saving ? "بنسجّل الطلب…" : saveUncertain ? "ابعت الطلب واتساب" : saveError ? "جرّب تاني" : "تأكيد الطلب وإرساله واتساب"}
             </button>
           </div>
         </div>

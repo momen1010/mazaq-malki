@@ -21,8 +21,8 @@ export interface NewOrder {
 }
 
 export type SaveResult =
-  | { ok: true; duplicate: boolean }
-  | { ok: false; error: string };
+  | { ok: true }
+  | { ok: false; error: string; uncertain: boolean };
 
 /**
  * نفس الشروط اللي في firestore.rules، بنتحقق منها قبل الإرسال
@@ -46,7 +46,7 @@ export function validateOrder(order: NewOrder): string | null {
  */
 export async function recordOrder(order: NewOrder, attempt = 1): Promise<SaveResult> {
   const invalid = validateOrder(order);
-  if (invalid) return { ok: false, error: invalid };
+  if (invalid) return { ok: false, error: invalid, uncertain: false };
 
   try {
     await setDoc(doc(db, "orders", order.number), {
@@ -58,9 +58,16 @@ export async function recordOrder(order: NewOrder, attempt = 1): Promise<SaveRes
     return { ok: true, duplicate: false };
   } catch (err) {
     const code = (err as { code?: string })?.code ?? "";
-    // إعادة محاولة بعد فشل غامض: لو المستند موجود أصلًا، القواعد بترفض الإنشاء — يبقى اتسجل خلاص.
-    if (attempt > 1 && code === "permission-denied") return { ok: true, duplicate: true };
     console.warn("تعذر تسجيل الطلب في Firestore", err);
-    return { ok: false, error: code === "permission-denied" ? "الطلب مرفوض من قواعد الحماية" : "الشبكة قطعت والطلب مأوصلش للسيرفر" };
+    // مفيش أي استنتاج من رفض القواعد: الرفض ممكن يكون تكرار، وممكن يكون رفض حقيقي.
+    // النجاح بيتقال بس لما Firestore يأكّد الكتابة.
+    if (code === "permission-denied") {
+      return {
+        ok: false,
+        uncertain: attempt > 1,
+        error: attempt > 1 ? "السيرفر رفض المحاولة التانية، ومش قادرين نتأكد إن الطلب الأول وصل" : "السيرفر رفض تسجيل الطلب",
+      };
+    }
+    return { ok: false, uncertain: false, error: "الشبكة قطعت والطلب مأوصلش للسيرفر" };
   }
 }

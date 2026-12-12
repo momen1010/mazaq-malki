@@ -27,7 +27,7 @@ service cloud.firestore {
       allow create: if request.resource.data.keys().hasOnly(orderFields())
         && request.resource.data.keys().hasAll(['number', 'name', 'mobile', 'fulfill', 'pay', 'items', 'subtotal', 'deliveryFee', 'total', 'status', 'createdAt'])
         && request.resource.data.number is string
-        && request.resource.data.number.matches('^AM-[0-9]{6}$')
+        && request.resource.data.number.matches('^AM-[0-9]{6,8}$')
         && strIn(request.resource.data.name, 2, 80)
         && request.resource.data.mobile is string
         && request.resource.data.mobile.matches('^01[0125][0-9]{8}$')
