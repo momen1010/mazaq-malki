@@ -43,5 +43,5 @@ npm start
 ## ملحوظات
 
 - الفينو بـ٢ ج.م للقطعة، وأقل طلب ٥ قطع (١٠ ج.م)، وبعدها كل قطعة بسعرها (`minQty`/`perPiece` في `lib/data.ts`).
-- الشعار في `components/Logo.tsx` ونسخة مستقلة في `public/logo.svg`، وهو الـ favicon أيضًا (`app/icon.svg`).
+- الشعار في `public/logo/` (نسخة التاج والدرع `logo-mark.png` للهيدر، والنسخة الكاملة `logo-full.png` للفوتر) ويُستخدم في `components/Logo.tsx`. أيقونات التبويب `public/favicon-16-shield.png` و`public/favicon-32-shield.png`، وأيقونات التطبيق `public/icons/icon-app-*.png` و`public/apple-touch-icon.png` مع `public/manifest.webmanifest`.
 - صور الأصناف الجديدة من Wikimedia Commons (تراخيص حرة) ومحفوظة محليًا في `public/images` مع نسخ `.jpg.b64`.

@@ -1,7 +1,7 @@
 /* المذاق الملكي — service worker بسيط: قشرة أوفلاين + كاش للأصول */
-const VERSION = "am-v1";
+const VERSION = "am-v2";
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, "");
-const SHELL = [`${BASE}/`, `${BASE}/menu/`, `${BASE}/checkout/`, `${BASE}/track/`, `${BASE}/manifest.webmanifest`, `${BASE}/logo.svg`, `${BASE}/icons/icon-192.png`];
+const SHELL = [`${BASE}/`, `${BASE}/menu/`, `${BASE}/checkout/`, `${BASE}/track/`, `${BASE}/manifest.webmanifest`, `${BASE}/logo/logo-mark.png`, `${BASE}/icons/icon-app-192.png`];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()).catch(() => self.skipWaiting()));

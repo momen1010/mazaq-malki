@@ -7,6 +7,7 @@ import CartDrawer from "@/components/CartDrawer";
 import { CartProvider } from "@/lib/cart";
 import { CatalogProvider } from "@/lib/catalog";
 import ChromeGate from "@/components/ChromeGate";
+import { BASE_PATH } from "@/lib/asset";
 
 const ruqaa = Aref_Ruqaa({ subsets: ["arabic"], weight: ["400", "700"], variable: "--font-ruqaa", display: "swap" });
 const plex = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500", "600", "700"], variable: "--font-plex", display: "swap" });
@@ -23,7 +24,14 @@ export const metadata: Metadata = {
     images: [{ url: "/images/logo-royal-v2.jpg", width: 512, height: 444, alt: "شعار المذاق الملكي THE ROYAL TASTE" }, { url: "/images/hero.jpg", width: 1200, height: 1200, alt: "مخبوزات مصرية طازجة من المذاق الملكي" }],
   },
   twitter: { card: "summary_large_image", images: ["/images/logo-royal-v2.jpg"] },
-  icons: { icon: "/images/logo-mark-v2.jpg", apple: "/images/logo-mark-v2.jpg" },
+  icons: {
+    icon: [
+      { url: `${BASE_PATH}/favicon-16-shield.png`, sizes: "16x16", type: "image/png" },
+      { url: `${BASE_PATH}/favicon-32-shield.png`, sizes: "32x32", type: "image/png" },
+    ],
+    apple: [{ url: `${BASE_PATH}/apple-touch-icon.png`, sizes: "180x180", type: "image/png" }],
+  },
+  manifest: `${BASE_PATH}/manifest.webmanifest`,
 };
 
 const jsonLd = {
