@@ -29,7 +29,7 @@ export type SaveResult =
  * عشان نعرف نطلّع رسالة واضحة للعميل بدل ما الطلب يضيع بصمت.
  */
 export function validateOrder(order: NewOrder): string | null {
-  if (!/^AM-[0-9]{6}$/.test(order.number)) return "رقم الطلب غير صحيح";
+  if (!/^AM-[0-9]{6,8}$/.test(order.number)) return "رقم الطلب غير صحيح";
   if (order.name.trim().length < 2) return "الاسم قصير";
   if (!/^01[0125][0-9]{8}$/.test(order.mobile)) return "رقم الموبايل غير صحيح";
   if (!["delivery", "pickup"].includes(order.fulfill)) return "طريقة الاستلام غير صحيحة";
