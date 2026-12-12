@@ -1,6 +1,7 @@
 "use client";
 
 import { getApp, getApps, initializeApp } from "firebase/app";
+import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
@@ -15,5 +16,23 @@ export const firebaseConfig = {
 };
 
 export const firebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+
+/**
+ * App Check: بيثبت إن الطلبات جاية من الموقع نفسه مش من سكربت بره.
+ * بيتفعّل أول ما مفتاح reCAPTCHA v3 يتحط في NEXT_PUBLIC_FIREBASE_APPCHECK_KEY،
+ * وبيتجاهل بهدوء لو المفتاح مش موجود عشان الموقع ميقعش.
+ */
+export const appCheckKey = process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_KEY || "";
+
+if (typeof window !== "undefined" && appCheckKey) {
+  try {
+    initializeAppCheck(firebaseApp, {
+      provider: new ReCaptchaV3Provider(appCheckKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } catch {
+    /* التهيئة بتتكرر مع hot reload — مش مشكلة */
+  }
+}
 export const db = getFirestore(firebaseApp);
 export const auth = getAuth(firebaseApp);

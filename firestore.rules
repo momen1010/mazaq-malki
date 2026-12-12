@@ -10,45 +10,50 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
 
-    function shortStr(v, max) {
-      return v is string && v.size() <= max;
+    function strIn(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
     }
 
-    // الطلبات: الموقع العام بيضيف طلب جديد بس — بحالة "new" وبوقت السيرفر، وبحقول محدودة الحجم.
-    // أي حقل جديد يتضاف في الطلب لازم يتضاف هنا كمان.
+    // الحقول المسموح بها في الطلب. أي حقل زيادة بيترفض.
+    function orderFields() {
+      return ['number', 'name', 'mobile', 'fulfill', 'address', 'time', 'pay',
+              'items', 'subtotal', 'deliveryFee', 'rewardUsed', 'total',
+              'status', 'createdAt', 'clientCreatedAt'];
+    }
+
+    // الطلبات: الموقع العام بيضيف طلب جديد بس، بشكل ثابت ومحدود.
+    // الشكل ده هو اللي بيخرج من صفحة إتمام الطلب — أي اختلاف بيترفض.
     match /orders/{orderId} {
-      allow create: if request.resource.data.keys().hasAll(['number', 'name', 'mobile', 'items', 'total'])
-        && shortStr(request.resource.data.number, 40)
-        && shortStr(request.resource.data.name, 80)
-        && request.resource.data.name.size() >= 2
-        && shortStr(request.resource.data.mobile, 24)
+      allow create: if request.resource.data.keys().hasOnly(orderFields())
+        && request.resource.data.keys().hasAll(['number', 'name', 'mobile', 'fulfill', 'pay', 'items', 'subtotal', 'deliveryFee', 'total', 'status', 'createdAt'])
+        && request.resource.data.number is string
+        && request.resource.data.number.matches('^AM-[0-9]{6}$')
+        && strIn(request.resource.data.name, 2, 80)
+        && request.resource.data.mobile is string
+        && request.resource.data.mobile.matches('^01[0125][0-9]{8}$')
+        && request.resource.data.fulfill in ['delivery', 'pickup']
+        && (!('address' in request.resource.data) || strIn(request.resource.data.address, 0, 300))
+        && (request.resource.data.fulfill == 'pickup'
+            || (('address' in request.resource.data) && request.resource.data.address.size() >= 8))
+        && (!('time' in request.resource.data) || strIn(request.resource.data.time, 0, 80))
+        && request.resource.data.pay in ['cash', 'vodafone', 'instapay']
         && request.resource.data.items is list
-        && request.resource.data.items.size() <= 100
+        && request.resource.data.items.size() >= 1
+        && request.resource.data.items.size() <= 50
+        && request.resource.data.subtotal is number
+        && request.resource.data.subtotal >= 0
+        && request.resource.data.subtotal <= 100000
+        && request.resource.data.deliveryFee is number
+        && request.resource.data.deliveryFee >= 0
+        && request.resource.data.deliveryFee <= 1000
         && request.resource.data.total is number
         && request.resource.data.total >= 0
         && request.resource.data.total <= 100000
-        && (!('subtotal' in request.resource.data)
-            || (request.resource.data.subtotal is number
-                && request.resource.data.subtotal >= 0
-                && request.resource.data.subtotal <= 100000))
-        && (!('deliveryFee' in request.resource.data)
-            || (request.resource.data.deliveryFee is number
-                && request.resource.data.deliveryFee >= 0
-                && request.resource.data.deliveryFee <= 1000))
-        && (!('rewardUsed' in request.resource.data)
-            || request.resource.data.rewardUsed is bool)
-        && (!('fulfill' in request.resource.data)
-            || request.resource.data.fulfill in ['delivery', 'pickup'])
-        && (!('pay' in request.resource.data)
-            || request.resource.data.pay in ['cash', 'vodafone', 'instapay'])
-        && (!('address' in request.resource.data)
-            || shortStr(request.resource.data.address, 300))
-        && (!('time' in request.resource.data)
-            || shortStr(request.resource.data.time, 80))
-        && (!('clientCreatedAt' in request.resource.data)
-            || shortStr(request.resource.data.clientCreatedAt, 40))
+        && request.resource.data.total == request.resource.data.subtotal + request.resource.data.deliveryFee
+        && (!('rewardUsed' in request.resource.data) || request.resource.data.rewardUsed is bool)
         && request.resource.data.status == 'new'
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && (!('clientCreatedAt' in request.resource.data) || strIn(request.resource.data.clientCreatedAt, 0, 40));
       allow read, update: if isOwner();
       allow delete: if false;
     }
