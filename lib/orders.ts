@@ -2,6 +2,7 @@
 
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "./firebase";
+import { classifyWriteError } from "./orderResult";
 
 export interface NewOrderItem { id: string; label: string; qty: number; unit: number }
 
@@ -63,18 +64,7 @@ export async function recordOrder(order: NewOrder, attempt = 1): Promise<SaveRes
   } catch (err) {
     const code = (err as { code?: string })?.code ?? "";
     console.warn("تعذر تسجيل الطلب في Firestore", err);
-    // مفيش أي استنتاج من رفض القواعد: الرفض ممكن يكون تكرار، وممكن يكون رفض حقيقي.
-    // النجاح بيتقال بس لما Firestore يأكّد الكتابة.
-    if (code === "deadline-exceeded") {
-      return { ok: false, uncertain: true, error: "السيرفر ماردّش في الوقت المتوقع، ومش قادرين نتأكد إن الطلب وصل" };
-    }
-    if (code === "permission-denied") {
-      return {
-        ok: false,
-        uncertain: attempt > 1,
-        error: attempt > 1 ? "السيرفر رفض المحاولة التانية، ومش قادرين نتأكد إن الطلب الأول وصل" : "السيرفر رفض تسجيل الطلب",
-      };
-    }
-    return { ok: false, uncertain: false, error: "الشبكة قطعت والطلب مأوصلش للسيرفر" };
+    // النجاح بيتقال بس لما Firestore يأكّد الكتابة. التصنيف في orderResult.
+    return classifyWriteError(code, attempt);
   }
 }

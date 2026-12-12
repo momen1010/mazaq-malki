@@ -261,15 +261,13 @@ export default function CheckoutPage() {
               <p className="font-bold">{saveUncertain ? "مش متأكدين إن الطلب وصل" : "الطلب مأوصلش للسيرفر"}</p>
               <p className="mt-1 text-sm leading-6">
                 {saveUncertain
-                  ? `${saveError}. سلة الطلب زي ما هي. الأضمن إنك تبعت الطلب واتساب من الزر اللي تحت — أو جرّب تاني مرة واحدة بس.`
+                  ? `${saveError}. سلة الطلب زي ما هي. جرّب تاني بأمان — رقم الطلب هو نفسه، فمش هيتعمل طلب مكرر — أو ابعت الطلب واتساب من الزر اللي تحت.`
                   : `${saveError}. سلة الطلب زي ما هي — جرّب تاني، أو ابعت الطلب واتساب من الزر اللي تحت.`}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                {saveUncertain ? null : (
-                  <button type="submit" disabled={saving} className="min-h-11 rounded-full bg-deep px-5 font-bold text-[#FFF3D6] disabled:opacity-60">
-                    {saving ? "بنحاول تاني…" : "جرّب تاني"}
-                  </button>
-                )}
+                <button type="submit" disabled={saving} className="min-h-11 rounded-full bg-deep px-5 font-bold text-[#FFF3D6] disabled:opacity-60">
+                  {saving ? "بنحاول تاني…" : "جرّب تاني"}
+                </button>
                 {pending ? (
                   <a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(pending.text)}`} target="_blank" rel="noreferrer"
                      className="inline-flex min-h-11 items-center rounded-full border-2 border-[#4C6B2F] px-5 font-bold text-[#4C6B2F]">
@@ -293,7 +291,7 @@ export default function CheckoutPage() {
               <b className="text-lg text-deep dark:text-sand">{money(total)}</b>
             </div>
             <button type="submit" disabled={saving} className="min-h-[52px] min-w-0 flex-1 rounded-full bg-deep px-4 text-base font-bold text-[#FFF3D6] active:scale-[.98] disabled:opacity-60">
-              {saving ? "بنسجّل الطلب…" : saveUncertain ? "ابعت الطلب واتساب" : saveError ? "جرّب تاني" : "تأكيد الطلب وإرساله واتساب"}
+              {saving ? "بنسجّل الطلب…" : saveError ? "جرّب تاني" : "تأكيد الطلب وإرساله واتساب"}
             </button>
           </div>
         </div>
