@@ -55,7 +55,7 @@ export async function recordOrder(order: NewOrder, attempt = 1): Promise<SaveRes
       createdAt: serverTimestamp(),
       clientCreatedAt: new Date().toISOString(),
     });
-    return { ok: true, duplicate: false };
+    return { ok: true };
   } catch (err) {
     const code = (err as { code?: string })?.code ?? "";
     console.warn("تعذر تسجيل الطلب في Firestore", err);
