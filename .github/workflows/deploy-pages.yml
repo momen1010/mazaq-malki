@@ -41,6 +41,43 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
+      - name: Add security meta tags (GitHub Pages cannot set HTTP headers)
+        run: |
+          node - <<'JS'
+          const fs = require('fs');
+          const path = require('path');
+          const csp = [
+            "default-src 'self'",
+            "script-src 'self' 'unsafe-inline' https://apis.google.com",
+            "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data: blob: https:",
+            "font-src 'self' data:",
+            "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com",
+            "frame-src https://*.firebaseapp.com https://accounts.google.com",
+            "base-uri 'self'",
+            "form-action 'self' https://wa.me",
+            "object-src 'none'",
+            "upgrade-insecure-requests",
+          ].join('; ');
+          const head = '<meta http-equiv="Content-Security-Policy" content="' + csp + '">'
+            + '<meta name="referrer" content="strict-origin-when-cross-origin">';
+          let n = 0;
+          (function walk(dir) {
+            for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+              const f = path.join(dir, e.name);
+              if (e.isDirectory()) { walk(f); continue; }
+              if (!e.name.endsWith('.html')) continue;
+              let s = fs.readFileSync(f, 'utf8');
+              if (s.includes('http-equiv="Content-Security-Policy"')) continue;
+              if (!/<head[^>]*>/i.test(s)) continue;
+              s = s.replace(/<head[^>]*>/i, (m) => m + head);
+              fs.writeFileSync(f, s);
+              n++;
+            }
+          })('out');
+          console.log('meta tags injected into ' + n + ' html files');
+          JS
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
