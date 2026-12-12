@@ -10,12 +10,45 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
 
-    // الطلبات: الموقع العام بيضيف طلب جديد بس، ومحدش يقرا غير صاحب الفرع.
+    function shortStr(v, max) {
+      return v is string && v.size() <= max;
+    }
+
+    // الطلبات: الموقع العام بيضيف طلب جديد بس — بحالة "new" وبوقت السيرفر، وبحقول محدودة الحجم.
+    // أي حقل جديد يتضاف في الطلب لازم يتضاف هنا كمان.
     match /orders/{orderId} {
       allow create: if request.resource.data.keys().hasAll(['number', 'name', 'mobile', 'items', 'total'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() < 80
-        && request.resource.data.total is number;
+        && shortStr(request.resource.data.number, 40)
+        && shortStr(request.resource.data.name, 80)
+        && request.resource.data.name.size() >= 2
+        && shortStr(request.resource.data.mobile, 24)
+        && request.resource.data.items is list
+        && request.resource.data.items.size() <= 100
+        && request.resource.data.total is number
+        && request.resource.data.total >= 0
+        && request.resource.data.total <= 100000
+        && (!('subtotal' in request.resource.data)
+            || (request.resource.data.subtotal is number
+                && request.resource.data.subtotal >= 0
+                && request.resource.data.subtotal <= 100000))
+        && (!('deliveryFee' in request.resource.data)
+            || (request.resource.data.deliveryFee is number
+                && request.resource.data.deliveryFee >= 0
+                && request.resource.data.deliveryFee <= 1000))
+        && (!('rewardUsed' in request.resource.data)
+            || request.resource.data.rewardUsed is bool)
+        && (!('fulfill' in request.resource.data)
+            || request.resource.data.fulfill in ['delivery', 'pickup'])
+        && (!('pay' in request.resource.data)
+            || request.resource.data.pay in ['cash', 'vodafone', 'instapay'])
+        && (!('address' in request.resource.data)
+            || shortStr(request.resource.data.address, 300))
+        && (!('time' in request.resource.data)
+            || shortStr(request.resource.data.time, 80))
+        && (!('clientCreatedAt' in request.resource.data)
+            || shortStr(request.resource.data.clientCreatedAt, 40))
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
       allow read, update: if isOwner();
       allow delete: if false;
     }
