@@ -22,7 +22,8 @@ export const firebaseApp = getApps().length > 0 ? getApp() : initializeApp(fireb
  * بيتفعّل أول ما مفتاح reCAPTCHA v3 يتحط في NEXT_PUBLIC_FIREBASE_APPCHECK_KEY،
  * وبيتجاهل بهدوء لو المفتاح مش موجود عشان الموقع ميقعش.
  */
-export const appCheckKey = process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_KEY || "";
+// مفتاح الموقع العام لـ reCAPTCHA v3 (مش سِر — بيتبعت في المتصفح زي باقي مفاتيح Firebase).
+export const appCheckKey = process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_KEY || "6LeBF0YuAAAAAMaeTsa4nfQh-Jt41M8jT5P4xqOP";
 
 if (typeof window !== "undefined" && appCheckKey) {
   try {
