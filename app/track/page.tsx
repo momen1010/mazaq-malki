@@ -60,7 +60,7 @@ function TrackInner() {
         <div className="flex-1">
           <label htmlFor="track-input" className="sr-only">رقم الطلب</label>
           <input id="track-input" value={input} onChange={(e) => setInput(e.target.value.toUpperCase())}
-            placeholder="AM-123456" dir="ltr" style={{ textAlign: "right" }}
+            placeholder="AM-12345678" dir="ltr" style={{ textAlign: "right" }}
             className="min-h-12 w-full rounded-full border border-line bg-surface px-5" />
         </div>
         <button type="submit" className="min-h-12 rounded-full bg-deep px-8 font-bold text-[#FFF3D6]">تتبع</button>

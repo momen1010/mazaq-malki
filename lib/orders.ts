@@ -49,18 +49,25 @@ export async function recordOrder(order: NewOrder, attempt = 1): Promise<SaveRes
   if (invalid) return { ok: false, error: invalid, uncertain: false };
 
   try {
-    await setDoc(doc(db, "orders", order.number), {
+    // مهلة واضحة: لو الشبكة علّقت، العميل مايفضلش واقف على «بنسجّل الطلب…» للأبد.
+    await Promise.race([
+      setDoc(doc(db, "orders", order.number), {
       ...order,
       status: "new",
       createdAt: serverTimestamp(),
       clientCreatedAt: new Date().toISOString(),
-    });
+      }),
+      new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error("timeout"), { code: "deadline-exceeded" })), 15000)),
+    ]);
     return { ok: true };
   } catch (err) {
     const code = (err as { code?: string })?.code ?? "";
     console.warn("تعذر تسجيل الطلب في Firestore", err);
     // مفيش أي استنتاج من رفض القواعد: الرفض ممكن يكون تكرار، وممكن يكون رفض حقيقي.
     // النجاح بيتقال بس لما Firestore يأكّد الكتابة.
+    if (code === "deadline-exceeded") {
+      return { ok: false, uncertain: true, error: "السيرفر ماردّش في الوقت المتوقع، ومش قادرين نتأكد إن الطلب وصل" };
+    }
     if (code === "permission-denied") {
       return {
         ok: false,
