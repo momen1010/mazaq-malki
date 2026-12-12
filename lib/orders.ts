@@ -1,6 +1,6 @@
 "use client";
 
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "./firebase";
 
 export interface NewOrderItem { id: string; label: string; qty: number; unit: number }
@@ -20,21 +20,47 @@ export interface NewOrder {
   total: number;
 }
 
+export type SaveResult =
+  | { ok: true; duplicate: boolean }
+  | { ok: false; error: string };
+
 /**
- * بيسجّل الطلب في Firestore عشان يظهر في لوحة التحكم لحظة ما العميل يبعته.
- * لو الشبكة وقعت، الطلب بيتبعت واتساب عادي — مش بنوقف العميل.
+ * نفس الشروط اللي في firestore.rules، بنتحقق منها قبل الإرسال
+ * عشان نعرف نطلّع رسالة واضحة للعميل بدل ما الطلب يضيع بصمت.
  */
-export async function recordOrder(order: NewOrder): Promise<string | null> {
+export function validateOrder(order: NewOrder): string | null {
+  if (!/^AM-[0-9]{6}$/.test(order.number)) return "رقم الطلب غير صحيح";
+  if (order.name.trim().length < 2) return "الاسم قصير";
+  if (!/^01[0125][0-9]{8}$/.test(order.mobile)) return "رقم الموبايل غير صحيح";
+  if (!["delivery", "pickup"].includes(order.fulfill)) return "طريقة الاستلام غير صحيحة";
+  if (order.fulfill === "delivery" && order.address.trim().length < 8) return "العنوان ناقص";
+  if (!["cash", "vodafone", "instapay"].includes(order.pay)) return "طريقة الدفع غير صحيحة";
+  if (order.items.length < 1 || order.items.length > 50) return "عدد الأصناف غير صحيح";
+  if (order.total !== order.subtotal + order.deliveryFee) return "الإجمالي غير مطابق";
+  return null;
+}
+
+/**
+ * بيسجّل الطلب برقم الطلب نفسه كمعرّف للمستند، فإعادة المحاولة مش بتعمل طلب مكرر.
+ * بيرجع نتيجة واضحة: نجح، ولا فشل مع سبب — والعميل بيشوف الفشل بدل ما يفتكره نجح.
+ */
+export async function recordOrder(order: NewOrder, attempt = 1): Promise<SaveResult> {
+  const invalid = validateOrder(order);
+  if (invalid) return { ok: false, error: invalid };
+
   try {
-    const ref = await addDoc(collection(db, "orders"), {
+    await setDoc(doc(db, "orders", order.number), {
       ...order,
       status: "new",
       createdAt: serverTimestamp(),
       clientCreatedAt: new Date().toISOString(),
     });
-    return ref.id;
+    return { ok: true, duplicate: false };
   } catch (err) {
+    const code = (err as { code?: string })?.code ?? "";
+    // إعادة محاولة بعد فشل غامض: لو المستند موجود أصلًا، القواعد بترفض الإنشاء — يبقى اتسجل خلاص.
+    if (attempt > 1 && code === "permission-denied") return { ok: true, duplicate: true };
     console.warn("تعذر تسجيل الطلب في Firestore", err);
-    return null;
+    return { ok: false, error: code === "permission-denied" ? "الطلب مرفوض من قواعد الحماية" : "الشبكة قطعت والطلب مأوصلش للسيرفر" };
   }
 }

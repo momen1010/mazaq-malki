@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { byId, DELIVERY_CITY, money, PAYMENT_PHONE, SIZES, WHATSAPP_NUMBER } from "@/lib/data";
 import { useCart, type Order } from "@/lib/cart";
-import { recordOrder } from "@/lib/orders";
+import { recordOrder, type NewOrder } from "@/lib/orders";
 
 const inputCls = "min-h-[52px] w-full min-w-0 rounded-xl border border-line bg-surface px-4 text-base";
 const fieldsetCls = "min-w-0 rounded-[18px] border border-line bg-surface p-4 sm:p-5";
@@ -22,6 +22,9 @@ export default function CheckoutPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [done, setDone] = useState<{ order: Order; whatsapp: string; text: string; rewardUsed: boolean; stampsAfter: number } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [pending, setPending] = useState<{ payload: NewOrder; text: string; rewardUsed: boolean } | null>(null);
 
   const rewardUsed = fulfill === "delivery" && rewardAvailable;
   const deliveryFee = fulfill === "delivery" ? fee : 0;
@@ -32,8 +35,53 @@ export default function CheckoutPage() {
     return { ...i, label: `${p?.name ?? i.id} (${p?.perPiece ? "بالقطعة" : sizeName}) × ${i.qty}` };
   }), [items]);
 
-  function submit(e: React.FormEvent) {
+  function buildPayload(number: string, timeLabel: string): NewOrder {
+    return {
+      number,
+      name: name.trim(),
+      mobile: mobile.trim(),
+      fulfill,
+      address: fulfill === "delivery" ? address.trim() : "",
+      time: timeLabel,
+      pay,
+      items: lines.map((l) => ({ id: l.id, label: l.label, qty: l.qty, unit: l.unit })),
+      subtotal,
+      deliveryFee,
+      rewardUsed,
+      total,
+    };
+  }
+
+  async function persist(payload: NewOrder, text: string, attempt: number) {
+    setSaving(true);
+    setSaveError(null);
+    const res = await recordOrder(payload, attempt);
+    setSaving(false);
+    if (!res.ok) {
+      setPending({ payload, text, rewardUsed });
+      setSaveError(res.error);
+      return;
+    }
+    const order: Order = {
+      number: payload.number,
+      status: 0,
+      createdAt: Date.now(),
+      total,
+      summary: lines.map((l) => l.label).join("، "),
+      name: payload.name,
+      fulfill,
+      items: items.map((i) => ({ ...i })),
+      ...(rewardUsed ? { freeDelivery: "stamps" as const } : {}),
+    };
+    saveOrder(order, { rewardUsed });
+    setPending(null);
+    setDone({ order, rewardUsed, stampsAfter: rewardUsed ? 0 : Math.min(5, stamps + 1), text, whatsapp: `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}` });
+    clear();
+  }
+
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (saving) return;
     const errs: Record<string, string> = {};
     if (name.trim().length < 2) errs.name = "اكتب الاسم بالكامل.";
     if (!/^01[0125]\d{8}$/.test(mobile.trim())) errs.mobile = "اكتب رقم موبايل مصري صحيح من ١١ رقم يبدأ بـ 01.";
@@ -43,6 +91,11 @@ export default function CheckoutPage() {
       const first = errs.name ? "co-name" : errs.mobile ? "co-mobile" : "co-address";
       document.getElementById(first)?.focus({ preventScroll: false });
       document.getElementById(first)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+
+    if (pending) {
+      await persist(pending.payload, pending.text, 2);
       return;
     }
 
@@ -62,30 +115,8 @@ export default function CheckoutPage() {
       ...(fulfill === "delivery" ? [rewardUsed ? "رسوم التوصيل: مجاني (مكافأة نقاط المذاق الملكي 👑)" : `رسوم التوصيل: ${money(fee)}`] : []),
       `الإجمالي: ${money(total)}`,
     ].join("\n");
-    const order: Order = {
-      number, status: 0, createdAt: Date.now(), total,
-      summary: lines.map((l) => l.label).join("، "),
-      name: name.trim(), fulfill,
-      items: items.map((i) => ({ ...i })),
-      ...(rewardUsed ? { freeDelivery: "stamps" as const } : {}),
-    };
-    saveOrder(order, { rewardUsed });
-    void recordOrder({
-      number,
-      name: name.trim(),
-      mobile: mobile.trim(),
-      fulfill,
-      address: fulfill === "delivery" ? address.trim() : "",
-      time: timeLabel,
-      pay,
-      items: lines.map((l) => ({ id: l.id, label: l.label, qty: l.qty, unit: l.unit })),
-      subtotal,
-      deliveryFee,
-      rewardUsed,
-      total,
-    });
-    setDone({ order, rewardUsed, stampsAfter: rewardUsed ? 0 : Math.min(5, stamps + 1), text, whatsapp: `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}` });
-    clear();
+
+    await persist(buildPayload(number, timeLabel), text, 1);
   }
 
   if (done) {
@@ -222,9 +253,27 @@ export default function CheckoutPage() {
             <div className="flex justify-between"><dt>رسوم التوصيل داخل مغاغة</dt><dd>{fulfill === "delivery" ? (fee === 0 ? "مجاني 👑" : money(fee)) : "بدون رسوم"}</dd></div>
             <div className="flex justify-between text-lg font-bold"><dt>الإجمالي</dt><dd>{money(total)}</dd></div>
           </dl>
-          <button type="submit" className="mt-5 hidden min-h-[52px] w-full rounded-full bg-deep text-base font-bold text-[#FFF3D6] active:scale-[.98] lg:block">
-            تأكيد الطلب
-          </button>
+          {saveError ? (
+            <div className="mt-5 rounded-2xl border border-[#B4553F] bg-[#FBEDE8] p-4 text-[#7A2F1D]">
+              <p className="font-bold">الطلب مأوصلش للسيرفر</p>
+              <p className="mt-1 text-sm leading-6">{saveError}. سلة الطلب زي ما هي — جرّب تاني، أو ابعت الطلب واتساب من الزر اللي تحت.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="submit" disabled={saving} className="min-h-11 rounded-full bg-deep px-5 font-bold text-[#FFF3D6] disabled:opacity-60">
+                  {saving ? "بنحاول تاني…" : "جرّب تاني"}
+                </button>
+                {pending ? (
+                  <a href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(pending.text)}`} target="_blank" rel="noreferrer"
+                     className="inline-flex min-h-11 items-center rounded-full border-2 border-[#4C6B2F] px-5 font-bold text-[#4C6B2F]">
+                    ابعت الطلب واتساب
+                  </a>
+                ) : null}
+              </div>
+            </div>
+          ) : (
+            <button type="submit" disabled={saving} className="mt-5 hidden min-h-[52px] w-full rounded-full bg-deep text-base font-bold text-[#FFF3D6] active:scale-[.98] disabled:opacity-60 lg:block">
+              {saving ? "بنسجّل الطلب…" : "تأكيد الطلب"}
+            </button>
+          )}
           <p className="mt-3 text-center text-xs text-muted">بالتأكيد هيتولد رقم طلب ورسالة واتساب جاهزة للإرسال على رقم الفرن.</p>
         </aside>
 
@@ -234,8 +283,8 @@ export default function CheckoutPage() {
               <span className="block text-xs font-semibold text-muted">الإجمالي</span>
               <b className="text-lg text-deep dark:text-sand">{money(total)}</b>
             </div>
-            <button type="submit" className="min-h-[52px] min-w-0 flex-1 rounded-full bg-deep px-4 text-base font-bold text-[#FFF3D6] active:scale-[.98]">
-              تأكيد الطلب وإرساله واتساب
+            <button type="submit" disabled={saving} className="min-h-[52px] min-w-0 flex-1 rounded-full bg-deep px-4 text-base font-bold text-[#FFF3D6] active:scale-[.98] disabled:opacity-60">
+              {saving ? "بنسجّل الطلب…" : saveError ? "جرّب تاني" : "تأكيد الطلب وإرساله واتساب"}
             </button>
           </div>
         </div>
